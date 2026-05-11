@@ -4,10 +4,16 @@ symbol: MGC-202606-COMEX
 direction: long
 product_class: yellow-small-future
 market: futures-cme
-status: open
+status: closed
 entry_price: 4741
-position_size: 1（第一手，第二手待定）
+exit_price: 4733
+entry_time: 待补
+exit_time: 待补
+position_size: 1
 stop_loss_price: 4723
+pnl_gross: -80
+fees: -1.6
+pnl_net: -81.6
 ---
 
 # 2026-05-11 MGC 多头 — 双底形态
@@ -88,10 +94,13 @@ Q5a 估计来源：
 
 ## 四、盘后 EMA
 
-*待平仓后填写*
+1. **结果**：**亏**，净约 **-81.6 USD**（1手，4741→4733，-8点）
+2. **是否按计划执行**：**部分**——止损设在4723，但实际在4733主动离场，属提前平仓，未等到P_stop触发。
+3. **平仓时情绪**：**感觉良好**，强度 **2/5**
+4. **一句话信号**：应该按照盘口信号开单，不要提前开单。
 
 ---
 
 ## 五、截图证据
 
-*待开仓截图补充*
+*待补充*
