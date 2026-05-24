@@ -10,6 +10,7 @@
 | 文件 | 说明 |
 |---|---|
 | `gcm26-options-monthly-exp-2026-05-26-50strikes-stacked-intraday-2026-05-24.csv` | GCM26 月期权，到期 2026-05-26，±50 strikes，Call/Put OI 与 Volume |
+| `gcm26-volatility-greeks-barchart-2026-05-24.pdf` | Barchart「Volatility & Greeks」页导出（PDF），逐 strike IV / Delta 等 |
 
 ## 字段
 
@@ -20,8 +21,17 @@
 
 ## 用途
 
-- §A.3 Max Pain / Pin Risk（Ni et al. 2005）— 需全 strike OI 分布
+- §A.3 Max Pain / Pin Risk（Ni et al. 2005）— CSV 全 strike OI 分布
+- §A.4 IV Skew（Bollen & Whaley 2004）— PDF 逐 strike IV / Greeks
 - 关键 OI 集群识别（支撑/阻力磁力位，业界实践 W 级）
+
+## PDF 说明
+
+**来源（S 级，一手导出）**：Barchart.com → GCM26 → Volatility & Greeks  
+**原始文件名**：`Barchart GCM26 Volatility & Greeks.pdf`  
+**保存日期（仓库命名）**：2026-05-24  
+
+**诚实标记（U 级）**：PDF 为页面快照/打印导出，机器解析需 OCR 或人工读表；若需可计算 IV 曲线，优先从 Barchart 下载 CSV（若可用）。
 
 ## 原始文件名
 
