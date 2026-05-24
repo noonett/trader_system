@@ -1,6 +1,6 @@
 # 知识库索引
 
-> 最后更新：2026-05-08（`CLAUDE.md` → `AGENTS.md` 根说明改名）
+> 最后更新：2026-05-11（新增 `order_flow_bottom_scalp.md` 索引）
 
 ## 元规则
 
@@ -12,6 +12,7 @@
 - [glossary.md](glossary.md) — 术语词典（50+ 术语已入库，含学术来源和诚实标记）
 - [risk_rules.md](risk_rules.md) — 风控规则（仓位、止损、危险信号、不做清单）
 - [clinical_self_check.md](clinical_self_check.md) — **Phase 2 Design 伴生交付（v0，2026-05-06）**：N=1 临床安全自检模板（PHQ-9 + GAD-7 + 5 项投机交易行为自查 + DSM-5 9 项 + 5 项简化禁忌症 + 中国大陆心理援助资源最小指针）；不 lockout、用户自决重测；状态性风险防御保留。
+- [order_flow_bottom_scalp.md](order_flow_bottom_scalp.md) — **CME 黄金短线**：盘口吸收型「抄底」子型（子型 B）可检验清单；与 `traders/default/daily/` 盘前 if-then 互链（2026-05-11 起）。
 
 ## 调研档案（research/）
 

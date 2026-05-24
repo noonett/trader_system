@@ -13,6 +13,10 @@
   5. 红区产品出现（trades/ frontmatter product_class: red 已 commit）
   6. 日损超限（当日累计亏损 > config.yaml overrides.max_daily_loss_pct）
   7. 黄色产品周上限（本周 yellow-* 交易笔数 > config.yaml overrides.yellow_weekly_limit）
+
+「交易文件」扫描排除（非 round-trip 本体，不参与上述各条）：
+  - *-atas-statistics-note.md（ATAS 导出核对笔记）
+  - *-aar-template.md（事后复盘 AAR 模板占位）
 """
 
 import os
@@ -45,6 +49,15 @@ def get_week_range(year, week):
     return start, end
 
 
+def _is_trade_scan_excluded(filename: str) -> bool:
+    """Paths under trades/ that must not count as trade records for violations."""
+    if filename.endswith("-atas-statistics-note.md"):
+        return True
+    if filename.endswith("-aar-template.md"):
+        return True
+    return False
+
+
 def find_trade_files(start_date, end_date):
     """Find all trade .md files with dates in the range."""
     trades = []
@@ -54,6 +67,8 @@ def find_trade_files(start_date, end_date):
                 continue
             match = re.match(r"(\d{4}-\d{2}-\d{2})", f)
             if match:
+                if _is_trade_scan_excluded(f):
+                    continue
                 file_date = datetime.strptime(match.group(1), "%Y-%m-%d")
                 if start_date <= file_date <= end_date:
                     trades.append(Path(root) / f)

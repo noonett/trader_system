@@ -30,6 +30,14 @@ function resolveSigmaWorkspace(): string {
 
 const WORKSPACE = resolveSigmaWorkspace();
 
+function resolveWorkspacePath(relPath: string): string {
+  const resolved = path.resolve(WORKSPACE, relPath);
+  if (!resolved.startsWith(WORKSPACE)) {
+    throw new Error("Path traversal blocked");
+  }
+  return resolved;
+}
+
 export function traderRoot(traderId = "default") {
   return path.join(WORKSPACE, "traders", traderId);
 }
@@ -63,32 +71,23 @@ export function git() {
 }
 
 export async function readFile(filePath: string): Promise<string> {
-  const resolved = path.resolve(WORKSPACE, filePath);
-  if (!resolved.startsWith(WORKSPACE)) {
-    throw new Error("Path traversal blocked");
-  }
+  const resolved = resolveWorkspacePath(filePath);
   return fsp.readFile(resolved, "utf-8");
 }
 
 export async function writeFile(filePath: string, content: string): Promise<void> {
-  const resolved = path.resolve(WORKSPACE, filePath);
-  if (!resolved.startsWith(WORKSPACE)) {
-    throw new Error("Path traversal blocked");
-  }
+  const resolved = resolveWorkspacePath(filePath);
   await fsp.mkdir(path.dirname(resolved), { recursive: true });
   await fsp.writeFile(resolved, content, "utf-8");
 }
 
 export async function listFiles(dirPath: string): Promise<string[]> {
-  const resolved = path.resolve(WORKSPACE, dirPath);
-  if (!resolved.startsWith(WORKSPACE)) {
-    throw new Error("Path traversal blocked");
-  }
+  const resolved = resolveWorkspacePath(dirPath);
   try {
     const entries = await fsp.readdir(resolved, { withFileTypes: true, recursive: true });
     return entries
       .filter((e) => e.isFile() && e.name.endsWith(".md"))
-      .map((e) => path.relative(WORKSPACE, path.join((e as unknown as { parentPath?: string }).parentPath || "", e.name)));
+      .map((e) => path.relative(WORKSPACE, path.join(e.parentPath, e.name)));
   } catch {
     return [];
   }
@@ -96,7 +95,7 @@ export async function listFiles(dirPath: string): Promise<string[]> {
 
 export async function gitCommit(files: string[], message: string): Promise<string> {
   const g = git();
-  await g.add(files.map((f) => path.resolve(WORKSPACE, f)));
+  await g.add(files.map((f) => resolveWorkspacePath(f)));
   const result = await g.commit(message);
   return result.commit || "no changes";
 }
