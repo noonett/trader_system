@@ -10,7 +10,10 @@
 | 文件 | 说明 |
 |---|---|
 | `gcm26-options-monthly-exp-2026-05-26-50strikes-stacked-intraday-2026-05-24.csv` | GCM26 月期权，到期 2026-05-26，±50 strikes，Call/Put OI 与 Volume |
-| `gcm26-volatility-greeks-barchart-2026-05-24.pdf` | Barchart「Volatility & Greeks」页导出（PDF），逐 strike IV / Delta 等 |
+| `gcm26-volatility-greeks-barchart-2026-05-24.pdf` | Barchart「Volatility & Greeks」页导出（PDF，纯图像，33 页） |
+| `gcm26-volatility-greeks-ocr-2026-05-24.csv` | 上 PDF 的 OCR 提取 CSV（1540 行，918 个 strike） |
+| `parse_ocr.py` | OCR 文本→CSV 解析脚本 |
+| `gcm26-volatility-greeks-ocr-README.md` | OCR 流程、字段、已知缺陷说明 |
 
 ## 字段
 
