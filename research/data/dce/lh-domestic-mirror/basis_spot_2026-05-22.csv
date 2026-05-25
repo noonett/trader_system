@@ -1,0 +1,5 @@
+date,futures_contract,futures_close_yuan_per_ton,region,spot_yuan_per_kg,spot_yuan_per_ton_equiv,basis_futures_minus_spot_yuan,note,source
+2026-05-22,LH2607,11190,河南,9.99,9990,-1200,LH07-1200,huatai_via_sina
+2026-05-22,LH2607,11190,江苏,10.06,10060,-1130,LH07-1130,huatai_via_sina
+2026-05-22,LH2607,11190,四川,9.30,9300,-1890,LH07-1890,huatai_via_sina
+2026-05-22,LH2607,11190,全国均价约,9.58,9580,-1610,研报估算9660~1530升水,163_news

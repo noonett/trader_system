@@ -1,0 +1,5 @@
+period,metric,value,unit,yoy_pct,qoq_pct,vs_target_pct,zone_note,source
+2026-Q1,breeding_sows,3904,万头,-3.3,-1.5,100.1_vs_3900_old_target,green_vs_2024_scheme,pig.caaa.cn_moa_joint
+2026-Q1,hog_inventory,42358,万头,1.5,-1.4,,,pig.caaa.cn_moa_joint
+2026-Q1,hog_slaughter_output,20026,万头,2.8,,,,pig.caaa.cn_moa_joint
+2025-Q2,breeding_sows,4043,万头,0.1,0.1,103.7_vs_3900,green,moa.gov.cn_june2025

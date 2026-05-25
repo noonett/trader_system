@@ -5,6 +5,7 @@
 - `gold_2026-05-24_comprehensive.md` — 黄金市场综合分析（2026-05-24）
 - `silver_2026-05-24_comprehensive.md` — 白银市场综合分析（2026-05-24，COT 完整；期权/现货有缺口）
 - `hogs_2026-05-24_comprehensive.md` — 生猪/瘦肉猪（CME 054642 代理；**非** DCE 主连，见报告 §0）
+- `lh_domestic_2026-05-24_comprehensive.md` — **生猪主连国内四维**（持仓/基差/仓单/能繁出栏，见 `research/data/dce/lh-domestic-mirror/`）
 
 ## 中间数据
 
