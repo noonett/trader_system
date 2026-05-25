@@ -4,11 +4,13 @@
 
 - `gold_2026-05-24_comprehensive.md` — 黄金市场综合分析（2026-05-24）
 - `silver_2026-05-24_comprehensive.md` — 白银市场综合分析（2026-05-24，COT 完整；期权/现货有缺口）
+- `hogs_2026-05-24_comprehensive.md` — 生猪/瘦肉猪（CME 054642 代理；**非** DCE 主连，见报告 §0）
 
 ## 中间数据
 
 - `gold_cot_disagg_2024_2026.csv` — CFTC COT 黄金 088691 周序列（2024-01-02 → 2026-05-19，125 周），从 `research/data/cftc/disaggregated-futures-only/f_year_*.txt` 解析而来
 - `silver_cot_disagg_2024_2026.csv` — CFTC COT 白银 084691 周序列（同上 125 周）
+- `lean_hogs_cot_disagg_2024_2026.csv` — CFTC COT 瘦肉猪 054642 周序列（同上 125 周）
 
 ## 脚本
 
