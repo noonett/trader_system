@@ -115,9 +115,10 @@ https://publicreporting.cftc.gov/resource/kh3c-gbw2.json
 ### C. 更新本仓库镜像
 
 ```bash
-# 本机可访问 CFTC 时
-curl -O https://www.cftc.gov/files/dea/futures/deacot2026.zip
-unzip -p deacot2026.zip > research/data/cftc/disaggregated-futures-only/f_year_2026.txt
+# 本机可访问 CFTC 时（Windows PowerShell 示例）
+curl.exe -L -o research/data/cftc/disaggregated-futures-only/fut_disagg_txt_2026.zip ^
+  https://www.cftc.gov/files/dea/history/fut_disagg_txt_2026.zip
+# 解压后重命名为 f_year_2026.txt
 python3 research/analysis/scripts/extract_cot_disagg.py --code 088691 \
   --out research/analysis/gold_cot_disagg_2024_2026.csv
 ```

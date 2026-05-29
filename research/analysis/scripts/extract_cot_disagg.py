@@ -27,31 +27,12 @@ COLS_OUT = [
     "Traders_Tot_All",
 ]
 
-FIELDS = {
-    "Open_Interest_All": 7,
-    "Prod_Merc_Positions_Long_All": 8,
-    "Prod_Merc_Positions_Short_All": 9,
-    "Swap_Positions_Long_All": 10,
-    "Swap__Positions_Short_All": 11,
-    "Swap__Positions_Spread_All": 12,
-    "M_Money_Positions_Long_All": 13,
-    "M_Money_Positions_Short_All": 14,
-    "M_Money_Positions_Spread_All": 15,
-    "Other_Rept_Positions_Long_All": 16,
-    "Other_Rept_Positions_Short_All": 17,
-    "Other_Rept_Positions_Spread_All": 18,
-    "NonRept_Positions_Long_All": 20,
-    "NonRept_Positions_Short_All": 21,
-    "Traders_Tot_All": 114,
-}
+FIELD_NAMES = [c for c in COLS_OUT if c != "date"]
 
 
-def parse_row(line: str, code: str):
-    if f",{code}," not in line and f',{code},' not in line:
-        return None
-    # CFTC code column index 3
-    parts = []
-    cur = []
+def split_csv_line(line: str) -> list[str]:
+    parts: list[str] = []
+    cur: list[str] = []
     in_q = False
     for ch in line:
         if ch == '"':
@@ -64,38 +45,41 @@ def parse_row(line: str, code: str):
             cur.append(ch)
     if cur:
         parts.append("".join(cur).strip())
-    if len(parts) < 22:
-        return None
-    if parts[3] != code:
-        return None
-    row = {"date": parts[2]}
+    return parts
 
-    def to_int(s: str) -> int:
-        s = s.replace(" ", "").strip()
-        if not s or s == ".":
-            return 0
-        return int(float(s))
 
-    for name, idx in FIELDS.items():
-        row[name] = to_int(parts[idx])
+def header_index(header_line: str) -> dict[str, int]:
+    cols = split_csv_line(header_line)
+    return {name: i for i, name in enumerate(cols)}
+
+
+def to_int(s: str) -> int:
+    s = s.replace(" ", "").strip()
+    if not s or s == ".":
+        return 0
+    return int(float(s))
+
+
+def parse_row(parts: list[str], code: str, idx: dict[str, int]):
+    if len(parts) < 22 or parts[idx["CFTC_Contract_Market_Code"]] != code:
+        return None
+    row = {"date": parts[idx["Report_Date_as_YYYY-MM-DD"]]}
+    for name in FIELD_NAMES:
+        row[name] = to_int(parts[idx[name]])
     return row
 
 
 def extract(code: str, years=(2024, 2025, 2026)):
-    rows = []
+    dedup: dict[str, dict] = {}
     for y in years:
         path = DATA_DIR / f"f_year_{y}.txt"
         with open(path, encoding="utf-8", errors="replace") as f:
-            header = f.readline()
+            idx = header_index(f.readline())
             for line in f:
-                r = parse_row(line, code)
+                parts = split_csv_line(line)
+                r = parse_row(parts, code, idx)
                 if r:
-                    rows.append(r)
-    rows.sort(key=lambda r: r["date"])
-    # dedupe by date
-    dedup = {}
-    for r in rows:
-        dedup[r["date"]] = r
+                    dedup[r["date"]] = r
     return [dedup[k] for k in sorted(dedup)]
 
 
@@ -113,6 +97,9 @@ def main():
         for r in rows:
             w.writerow(r)
     print(f"Wrote {len(rows)} weeks → {out}")
+    if rows:
+        last = rows[-1]
+        print(f"Latest: {last['date']}, OI={last['Open_Interest_All']}")
 
 
 if __name__ == "__main__":
