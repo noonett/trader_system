@@ -1,6 +1,6 @@
 # 知识库索引
 
-> 最后更新：2026-05-11（新增 `order_flow_bottom_scalp.md` 索引）
+> 最后更新：2026-06-09（新增 `alpha/` α 引擎知识子库：§A 框架方法论 / 数据 SOP / 品种 playbook）
 
 ## 元规则
 
@@ -13,6 +13,15 @@
 - [risk_rules.md](risk_rules.md) — 风控规则（仓位、止损、危险信号、不做清单）
 - [clinical_self_check.md](clinical_self_check.md) — **Phase 2 Design 伴生交付（v0，2026-05-06）**：N=1 临床安全自检模板（PHQ-9 + GAD-7 + 5 项投机交易行为自查 + DSM-5 9 项 + 5 项简化禁忌症 + 中国大陆心理援助资源最小指针）；不 lockout、用户自决重测；状态性风险防御保留。
 - [order_flow_bottom_scalp.md](order_flow_bottom_scalp.md) — **CME 黄金短线**：盘口吸收型「抄底」子型（子型 B）可检验清单；与 `traders/default/daily/` 盘前 if-then 互链（2026-05-11 起）。
+
+## α 引擎知识子库（alpha/）
+
+> α 引擎（「看懂市场」）方法论沉淀。与 σ 引擎（「管住手」，见 research/foundation_2026.md）解耦。**稳定方法论沉淀于此；易变行情快照留在 `research/analysis/`**。
+
+- [alpha/INDEX.md](alpha/INDEX.md) — **α 子库入口**：三层结构（方法论 / 数据工程 / 应用适配）总览 + §A 六模块速查。
+- [alpha/framework_A_commodity.md](alpha/framework_A_commodity.md) — **§A 商品期货综合分析方法论**：§A.1–§A.6 模块定义、理论锚（Bessembinder/Wang/Ni/Bollen-Whaley/Bollerslev/Baur-Lucey）、报告输出骨架、四灯突破确认。
+- [alpha/data_sources_sop.md](alpha/data_sources_sop.md) — **数据源与刷新 SOP**：CFTC/datasets/行情数据台账、四步刷新流程、解析脚本、7 项已知陷阱。
+- [alpha/instrument_playbook.md](alpha/instrument_playbook.md) — **品种适配 playbook**：COMEX 金银直接套用 vs DCE 生猪国内四维框架；新品种接入清单。
 
 ## 调研档案（research/）
 
@@ -145,5 +154,6 @@
 | **2026-05-06 (晚)** | **Phase 2 Design v0.1 修订 sync**：(1) design_proposal 标 v0.1（A+ 按优先级分阶段修订）—— 加后台强制风控 + WebUI 渲染层 + Mobile 提醒；P0/P1/P2/P3 + Phase 3a/b/c/d 阶段；总 PR 从 8 扩到 11；(2) **新增 4 项候选 claims**：system-008 后台 AI 周读 + 自动违规扫描激活中等被审视感 / system-009 σ 物理边界内 4 类后台强制风控（A/B/C/D） / system-010 Mobile 提醒辅助层（不主入口）/ system-011 D3 介质 satisficing 性质显式声明（v0 错标"最优"，v0.1 修正）。                                                                         |
 | **2026-05-07**      | **Phase 3a 落地后索引清理**：`deprecated/` 占位改为指向 `archive/deprecated_stage0/`；claims 说明改为「3a 已就位、建库时间可协商」；顶栏 `last_updated` 更新。                                                                                                                                                                                                                                                                                                                                    |
 | **2026-05-08**      | **根说明改名**：元规则节增加 [AGENTS.md](../AGENTS.md) 链接（原 `CLAUDE.md` → Cursor 惯例文件名）。                                                                                                                                                                                                                                                                                                                                                                                              |
+| **2026-06-09**      | **新增 α 引擎知识子库 `alpha/`**：把分散在各 comprehensive 报告与 README 中的 §A 框架上下文沉淀为高内聚低耦合三件套——`framework_A_commodity.md`（方法论/理论锚/报告骨架/四灯）、`data_sources_sop.md`（数据台账/刷新 SOP/已知陷阱）、`instrument_playbook.md`（金银 vs 生猪国内四维适配）+ `alpha/INDEX.md` 子入口；`research/analysis/README.md` 回链。**稳定方法论与易变快照分离**。 |
 
 
