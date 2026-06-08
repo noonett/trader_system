@@ -12,9 +12,9 @@
 
 | 品种 | 主框架 | §A.1/§A.2 数据 | §A.3/§A.4 | §A.5 | §A.6 | 最近快照 |
 |---|---|---|---|---|---|---|
-| **黄金 (COMEX)** | §A 全套 | CFTC 088691 Disagg | GCM26 期权链 | VIX 代理(U) | 适用 | `gold_2026-06-09_comprehensive.md` |
-| **白银 (COMEX)** | §A 全套 | CFTC 084691 Disagg | 期权链(按需) | VIX 代理(U) | 适用(弱) | `silver_2026-05-24_comprehensive.md` |
-| **生猪 (DCE)** | **国内四维** | 会员持仓排名 | 不适用 | 不适用 | **不适用** | `lh_domestic_2026-05-24_comprehensive.md` |
+| **黄金 (COMEX)** | §A 全套 | CFTC 088691 Disagg | GCM26 期权链 | VIX 代理(U) | 适用 | [gold_2026-06-09](../../research/analysis/gold_2026-06-09_comprehensive.md) |
+| **白银 (COMEX)** | §A 全套 | CFTC 084691 Disagg | 期权链(按需) | VIX 代理(U) | 适用(弱) | [silver_2026-05-24](../../research/analysis/silver_2026-05-24_comprehensive.md) |
+| **生猪 (DCE)** | **国内四维** | 会员持仓排名 | 不适用 | 不适用 | **不适用** | [lh_domestic_2026-05-24](../../research/analysis/lh_domestic_2026-05-24_comprehensive.md) |
 
 ---
 
