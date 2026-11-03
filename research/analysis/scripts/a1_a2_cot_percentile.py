@@ -13,6 +13,9 @@ import csv
 import statistics
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]          # research/
+DEFAULT_CSV = ROOT / 'analysis' / 'gold_cot_disagg_2024_2026.csv'
+
 ROW_DATE = 'date'
 COLS = {
     'OI': 'Open_Interest_All',
@@ -32,7 +35,8 @@ COLS = {
 }
 
 
-def load_rows(p='/tmp/analysis/gold_cot_disagg_2024_2026.csv'):
+def load_rows(p=None):
+    p = Path(p) if p else DEFAULT_CSV
     rows = []
     with open(p, encoding='utf-8') as f:
         reader = csv.DictReader(f)
@@ -69,7 +73,13 @@ def zscore(series, value):
 
 
 def main():
-    rows = load_rows()
+    import argparse
+    ap = argparse.ArgumentParser(description='A.1/A.2 COT 持仓百分位（默认读本仓 CSV）')
+    ap.add_argument('--csv', default=str(DEFAULT_CSV), help='COT disagg CSV 路径')
+    ap.add_argument('--label', default='GOLD 088691', help='输出标题')
+    args = ap.parse_args()
+    rows = load_rows(args.csv)
+    print('[' + args.label + ']')
     print(f"载入 {len(rows)} 周（{rows[0]['date']} → {rows[-1]['date']}）\n")
     
     current = rows[-1]

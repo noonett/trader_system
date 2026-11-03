@@ -25,3 +25,6 @@ Thumbs.db
 # Graphify (knowledge-graph build artifacts; rules are tracked, output is not)
 graphify-out/
 .graphify_python
+
+# Scratch (临时脚本 / 下载缓存，不入库)
+.scratch/
