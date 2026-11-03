@@ -1,6 +1,6 @@
 # 贵金属跟踪看板 — 黄金 / 白银
 
-> **性质**：**活文档**（living doc），每日追加一行。深度分析仍写 `gold_silver_<日期>_comprehensive.md`；本文件只做**每日记录 + 判断记分**。
+> **性质**：**活文档**（living doc），每日追加一行。深度分析见 [gold_silver_2026-11-03_comprehensive.md](gold_silver_2026-11-03_comprehensive.md)（§A.1–§A.6 完整骨架）。深度分析仍写 `gold_silver_<日期>_comprehensive.md`；本文件只做**每日记录 + 判断记分**。
 > **方法论**：服从 [framework_A_commodity.md](../../knowledge/alpha/framework_A_commodity.md)（§A.1–§A.6 + 四灯）。
 > **元规则**：服从 [meta-rule.md](../../knowledge/meta-rule.md)，逐项标 **S / M / W / U**。
 > **最后更新**：2026-11-03 08:40 CST｜**数据截至**：2026-11-02 收盘（COT 至 2026-10-27；下一期 11/07）
