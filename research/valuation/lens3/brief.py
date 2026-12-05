@@ -136,9 +136,15 @@ def main():
         return
 
     # ---------------- 全市场 L2 排序
-    use = d.dropna(subset=["l2_pb_pct_8y", "l2_roe"])
+    clean = (d[d.l2_flag.fillna("").astype(str) == ""]
+             if "l2_flag" in d.columns else d)
+    use = clean.dropna(subset=["l2_pb_pct_8y", "l2_roe"])
 
-    A(f"## 【L2 全市场排序】基于 {len(use)} 只（有分位且有 ROE）")
+    A(f"## 【L2 全市场排序】基于 {len(use)} 只（全量 {len(d)} 只，剔质量不合格 {len(d)-len(clean)} 只）")
+    A("")
+    A("> **已剔除**：负净资产、PB 越界(0.05–50)、PE 越界(1–500)、|ROE|>100%、"
+      "日成交额<100 万港币。")
+    A("> 不剔除的话，微盘与负净资产股会用小分母失真值占满榜首。")
     A("")
     A("> 以下是**指标排序**，不是买卖建议。L2 不含方向判断。")
     A("")

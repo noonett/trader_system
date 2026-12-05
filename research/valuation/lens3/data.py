@@ -55,11 +55,35 @@ def _kline(code: str):
         return None
 
 
+def quality_flags(rec: dict) -> str:
+    """L2 数据的可信度标记。空串 = 通过。
+
+    全量一放开，微盘/负净资产/停牌股会把排行榜榜首占满：
+    ROE 2936%、PE 0.4、PB 164 都不是估值，是小分母失真。
+    这些必须在 L2 层就标出来，不能留到 L3 再解释。
+    """
+    flags = []
+    pb, pe, roe = rec.get("l2_pb"), rec.get("l2_pe"), rec.get("l2_roe")
+    bps = rec.get("_bps")
+    if bps is not None and bps <= 0:
+        flags.append("负净资产")
+    if pb is not None and (pb < 0.05 or pb > 50):
+        flags.append("PB越界")
+    if pe is not None and (pe < 1 or pe > 500):
+        flags.append("PE越界")
+    if roe is not None and abs(roe) > 100:
+        flags.append("ROE越界")
+    to = rec.get("l1_turnover")
+    if to is not None and to < 1_000_000:      # 日成交额 < 100 万港币
+        flags.append("流动性差")
+    return ",".join(flags)
+
+
 def pct_of_history(code: str, cur_pb: float | None) -> tuple[float | None, float | None]:
     """用「当前 PB」在自建历史 PB 序列中的位置算分位。缺年度数据则返回 (None, None)。"""
     ann = _annual(code)
     kl = _kline(code)
-    if not ann or not kl or cur_pb is None or cur_pb <= 0:
+    if not ann or kl is None or len(kl) < 100 or cur_pb is None or cur_pb <= 0:
         return None, None
     fn = pd.DataFrame(ann)
     if not len(fn):
@@ -97,6 +121,7 @@ def build(verbose: bool = True) -> pd.DataFrame:
         ann_factor = {3: 4.0, 6: 2.0, 9: 4 / 3, 12: 1.0}.get(f.get("month", 12), 1.0)
 
         rec["l1_asof"] = f.get("report_date")
+        rec["_bps"] = bps
         if px and bps:
             rec["l2_pb"] = px * HKDCNY / bps
         if px and eps and eps != 0:
@@ -113,6 +138,8 @@ def build(verbose: bool = True) -> pd.DataFrame:
         p8, n = pct_of_history(r.code, rec.get("l2_pb"))
         rec["l2_pb_pct_8y"] = p8
         rec["l1_hist_days"] = n
+        rec["l2_flag"] = quality_flags(rec)
+        rec.pop("_bps", None)
         rows.append(rec)
         if verbose and i % 300 == 0:
             print(f"  {i}/{len(u)}", flush=True)
