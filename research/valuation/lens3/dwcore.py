@@ -390,6 +390,7 @@ def load_panel(day=None, with_roe: bool = False) -> tuple:
             d["eps_ttm"] = d.underlying.map(dict(zip(f.code, f.eps_ttm)))
             d["pb"] = np.where(d.bps > 0, d.S / d.bps, np.nan)
             d["pe"] = np.where(d.eps_ttm > 0, d.S / d.eps_ttm, np.nan)
+            d["ep"] = np.where(d.eps_ttm.notna(), d.eps_ttm / d.S, np.nan)
     return d, day
 
 
