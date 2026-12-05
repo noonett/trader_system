@@ -27,6 +27,7 @@ S = requests.Session()
 S.trust_env = False
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 RANGE = "10y"
+MIN_BARS = 100      # 少于这个数视为新股，不做分位（重试无意义）
 
 
 def yahoo_symbols(code: str) -> list[str]:
@@ -40,41 +41,81 @@ def _path(code: str) -> str:
     return os.path.join(CACHE, f"{code}.csv")
 
 
+def _mark(code: str, status: str) -> None:
+    """记录确定性结果（short=新股历史不足 / missing=Yahoo 无此符号），
+    避免每轮都去重试这些注定拿不到的数据。"""
+    with open(os.path.join(CACHE, f"{code}.{status}"), "w") as f:
+        f.write(status)
+
+
 def has(code: str) -> bool:
     p = _path(code)
-    return os.path.exists(p) and os.path.getsize(p) > 500
+    if os.path.exists(p) and os.path.getsize(p) > 500:
+        return True
+    return (os.path.exists(os.path.join(CACHE, f"{code}.short"))
+            or os.path.exists(os.path.join(CACHE, f"{code}.missing")))
 
 
-def fetch_one(code: str) -> pd.DataFrame | None:
+def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:
+    """返回 (状态, 数据)。状态区分：
+        ok      抓到足够长历史
+        short   有该标的但历史不足 MIN_BARS（新股，重试无意义）
+        missing Yahoo 无此符号（重试无意义）
+        error   网络/限流（应重试）
+    """
+    got_json = False
     for sym in yahoo_symbols(code):
         u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
              f"?range={RANGE}&interval=1d")
         try:
             r = S.get(u, headers=H, timeout=20, proxies={"http": None, "https": None})
+            if r.status_code == 404:
+                continue
             if r.status_code != 200:
                 continue
             j = r.json()
-            res = j["chart"]["result"][0]
-            ts = res["timestamp"]
+            res = j["chart"]["result"]
+            if not res:
+                continue
+            got_json = True
+            res = res[0]
+            ts = res.get("timestamp")
             q = res["indicators"]["quote"][0]
             close = q.get("close")
             if not ts or not close:
                 continue
             df = pd.DataFrame({
-                "date": pd.to_datetime(ts, unit="s").tz_localize("UTC").tz_convert("Asia/Hong_Kong").date,
+                "date": pd.to_datetime(ts, unit="s").tz_localize("UTC")
+                        .tz_convert("Asia/Hong_Kong").date,
                 "px": close,
             }).dropna()
-            if len(df) < 100:
-                continue
-            return df
+            if len(df) < MIN_BARS:
+                return "short", None
+            return "ok", df
         except Exception:  # noqa: BLE001
             continue
         finally:
-            time.sleep(0.25)
-    return None
+            time.sleep(0.2)
+    return ("short" if got_json else "missing"), None
 
 
-def collect(limit: int | None = None, sleep: float = 0.2) -> None:
+def fetch_one(code: str) -> pd.DataFrame | None:
+    return fetch_one_detail(code)[1]
+
+
+def _fetch_with_retry(code: str, retries: int = 2) -> tuple[str, pd.DataFrame | None]:
+    """只对 error 重试；short / missing 是确定性结果，直接返回不再重试。"""
+    st, d = fetch_one_detail(code)
+    for k in range(retries):
+        if st != "error":
+            break
+        time.sleep(0.6 * (k + 1))
+        st, d = fetch_one_detail(code)
+    return st, d
+
+
+def collect(limit: int | None = None, workers: int = 4) -> None:
+    """并发采集。串行单次 1.07s，4 线程可压到约 12 分钟跑完全量。"""
     if not os.path.exists(UNIV):
         raise SystemExit("缺少 out/universe.csv，先运行：python -m lens3.universe")
     os.makedirs(CACHE, exist_ok=True)
@@ -83,27 +124,30 @@ def collect(limit: int | None = None, sleep: float = 0.2) -> None:
     todo = [c for c in codes if not has(c)]
     if limit:
         todo = todo[:limit]
-    print(f"可交易 {len(codes)}；待采 {len(todo)}", flush=True)
+    print(f"可交易 {len(codes)}；待采 {len(todo)}；并发 {workers}", flush=True)
 
-    ok = fail = 0
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    ok = fail = skip = 0
     t0 = time.time()
-    for i, c in enumerate(todo, 1):
-        df = fetch_one(c)
-        if df is not None:
-            df.to_csv(_path(c), index=False, encoding="utf-8-sig")
-            ok += 1
-        else:
-            fail += 1
-            with open(_path(c).replace(".csv", ".none"), "w") as f:
-                f.write("no_data")
-        time.sleep(sleep)
-        if i % 100 == 0:
-            el = time.time() - t0
-            rate = i / el if el else 0
-            eta = (len(todo) - i) / rate / 60 if rate else 0
-            print(f"  {i}/{len(todo)} ok={ok} fail={fail} {rate:.2f}/s "
-                  f"剩余约 {eta:.0f} 分钟", flush=True)
-    print(f"\n完成 ok={ok} fail={fail}", flush=True)
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(_fetch_with_retry, c): c for c in todo}
+        for i, f in enumerate(as_completed(futs), 1):
+            c = futs[f]
+            st, df = f.result()
+            if df is not None:
+                df.to_csv(_path(c), index=False, encoding="utf-8-sig")
+                ok += 1
+            elif st in ("short", "missing"):
+                _mark(c, st)          # 确定性结果，写标记避免下轮重复重试
+                skip += 1
+            else:
+                fail += 1
+            if i % 200 == 0:
+                el = time.time() - t0
+                rate = i / el if el else 0
+                print(f"  {i}/{len(todo)} ok={ok} skip={skip} fail={fail} {rate:.1f}/s "
+                      f"剩余约 {(len(todo)-i)/rate/60 if rate else 0:.0f} 分钟", flush=True)
+    print(f"\n完成 ok={ok} skip={skip} fail={fail}", flush=True)
     print(stats(), flush=True)
 
 

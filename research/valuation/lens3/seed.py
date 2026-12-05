@@ -48,6 +48,11 @@ def main():
                           "l1_price": "price"})
     if TARGETS is not None:
         m = m[m.code.isin(TARGETS)]
+    if "l2_flag" in m.columns:
+        bad = m.l2_flag.fillna("").astype(str) != ""
+        if bad.any():
+            print(f"  跳过 {int(bad.sum())} 只质量不合格（负净资产/越界/流动性差）")
+            m = m[~bad]
     m = m.set_index("code")
 
     led = Ledger(os.path.join(HERE, "out", "ledger.json"))
