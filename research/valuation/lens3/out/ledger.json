@@ -58,5 +58,41 @@
     "view_id": "0ae742f70c40",
     "status": "open",
     "outcome": null
+  },
+  {
+    "target": "09866",
+    "direction": "down",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R2: PB分位 64% > 60% 且 ROE -29.05% < 5%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "4d3e268dcc04",
+    "status": "open",
+    "outcome": null
+  },
+  {
+    "target": "01772",
+    "direction": "up",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R1: PB分位 4% < 10% 且 ROE 13.72% > 10%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "adcdad85f4c0",
+    "status": "open",
+    "outcome": null
+  },
+  {
+    "target": "09696",
+    "direction": "up",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R1: PB分位 9% < 10% 且 ROE 11.97% > 10%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "e01c0f3d42f2",
+    "status": "open",
+    "outcome": null
   }
 ]
