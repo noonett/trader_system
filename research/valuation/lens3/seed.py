@@ -23,7 +23,7 @@ from lens3.core import View, Ledger  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALPHA = os.path.join(os.path.dirname(HERE), "alpha", "out")
 
-TARGETS = ["00700", "01211", "01810", "03750", "00981", "01347"]
+TARGETS = None   # None = 全universe（45只）；2026-12-05 由 6 只扩大，规则不变
 HORIZON = 60
 MAG = 10.0
 CONF = 0.30
@@ -46,7 +46,9 @@ def main():
     m = m.rename(columns={"l1_name": "name", "l2_pb": "pb", "l2_pe": "pe",
                           "l2_roe": "roe_uni", "l2_pb_pct_8y": "pb_pct_8y",
                           "l1_price": "price"})
-    m = m[m.code.isin(TARGETS)].set_index("code")
+    if TARGETS is not None:
+        m = m[m.code.isin(TARGETS)]
+    m = m.set_index("code")
 
     led = Ledger(os.path.join(HERE, "out", "ledger.json"))
     before = led.stats()["total"]
@@ -56,7 +58,7 @@ def main():
     print("=" * 68)
 
     created = []
-    for code in TARGETS:
+    for code in list(m.index):
         if code not in m.index:
             print(f"  {code}: 无数据，跳过")
             continue
