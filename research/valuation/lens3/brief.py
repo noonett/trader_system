@@ -252,8 +252,35 @@ def main():
                 A("")
 
         # ---- 带完整分析的观点（人工登记，非规则机械生成）
+        # ---- 可执行清单
+        okv = [r for r in rows if r.get("design_ok")]
+        nov = [r for r in rows if r.get("design_ok") is False]
+        if rows and "rr_ratio" in rows[0]:
+            A("## 【交易计划】盈亏比 ≥1 的可执行清单")
+            A("")
+            A(f"- 可执行 **{len(okv)} 条**（盈亏比 ≥1）")
+            A(f"- 不建议执行 **{len(nov)} 条**（盈亏比 <1，已在各自 conflict 字段标注）")
+            A("")
+            A("仓位用固定风险法：单笔风险预算 0.5% 总资金 ÷ 止损幅度。")
+            A("")
+            A("| 代码 | 名称 | 方向 | 入场 | 止损 | 目标 | 止损% | 目标% | **盈亏比** | 仓位% |")
+            A("|---|---|---|---|---|---|---|---|---|---|")
+            for r in sorted(okv, key=lambda x: -x["rr_ratio"])[:20]:
+                sub = d[d.code == r["target"]]
+                nm = sub.iloc[0].l1_name if len(sub) else "?"
+                A(f"| {r['target']} | {nm} | {r['direction']} | "
+                  f"{_f(r['entry_price'],3)} | {_f(r['stop_price'],3)} | "
+                  f"{_f(r['target_price'],3)} | {_f(r['stop_pct'],0,'%')} | "
+                  f"{_f(abs(r['target_pct']),0,'%')} | **{_f(r['rr_ratio'])}** | "
+                  f"{_f(r['position_pct'],2)} |")
+            A("")
+            A("> 目标价 = PB 走一半回自身十年中位数；止损 = 1.2×60日年化波动。"
+              "都是算出来的，不是拍的。")
+            A("")
+
+        # ---- 人工观点
         deep = [r for r in rows
-                if str(r.get("basis","")).startswith(("赔率派","规则外"))]
+                if str(r.get("basis", "")).startswith(("赔率派", "规则外"))]
         if deep:
             A(f"## 【人工观点】带完整推理的 {len(deep)} 条")
             A("")
