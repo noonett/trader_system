@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """用统一的区制口径重算信号强度。
 
 修正的不一致：
@@ -23,7 +23,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from . import dw2
+from . import dwcore as dw2
 from . import regime_monitor as RM
 
 OUT = dw2.OUT

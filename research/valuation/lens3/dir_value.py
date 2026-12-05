@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """方向由人给定时，gap 信号能加多少价值。
 
 问题的重新定义：
@@ -28,8 +28,8 @@ import os
 import numpy as np
 import pandas as pd
 
-from . import dw2
-from .ret_final import build_forward
+from . import dwcore as dw2
+from .dwcore import build_forward
 
 OUT = dw2.OUT
 

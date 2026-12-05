@@ -1,0 +1,375 @@
+﻿# -*- coding: utf-8 -*-
+"""dwcore —— 港股权证研究的唯一数据与定价层。
+
+存在理由（代码 review 结论）：
+    此前 BS 定价重复 3 处、VWAP 计算重复 4 处、前向收益重复 3 处、
+    ROE 计算 2 处（其中一处还是用当前快照做历史回测的前视错误）。
+    本模块把这些收敛到唯一实现，其余模块只调用，不重写。
+
+包含：
+    定价    ncdf / bs_price / implied_vol
+    数据    ensure_zip / parse_month / build_panel
+    标的    underlying_vols / load_underlying_vols
+    财报    build_roe_panel（PIT 对齐）
+    派生    prepare / build_forward / load_panel
+
+三条第一性原理（写在这里，防止后来的模块再次偏离）：
+    ① 价格只用 VWAP = 成交额 ÷ 成交量。Closing Price 是报价不是成交价。
+    ② IV 自己反解，不用港交所的 IV 字段（与任何价格都对不上）。
+    ③ 前向收益在 (t, t+H] 窗口内取最后可观测 VWAP，不要求第 t+H 天正好成交。
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import zipfile
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+DW = os.path.join(OUT, "hkex_dw")
+KL = os.path.join(OUT, "kline_cache")
+FH = os.path.join(OUT, "fin_hist")
+
+R = 0.04                    # 无风险利率
+BASE = "https://www.hkex.com.hk/eng/dwrc/download/"
+HDR = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+       "Referer": "https://www.hkex.com.hk/eng/dwrc/download/dnfile.asp"}
+
+# 港交所列索引 → 字段名
+COLS = {0: "code", 3: "date", 4: "buy_n", 5: "buy_px", 6: "sell_n",
+        7: "sell_px", 8: "outstanding", 9: "out_pct", 10: "issue_size",
+        11: "delta", 12: "iv_hkex", 14: "high", 15: "low", 16: "close",
+        17: "volume", 18: "turnover", 19: "issuer", 20: "underlying",
+        21: "cp", 25: "list_date", 27: "maturity", 29: "strike", 30: "ratio"}
+
+HORIZON = 20                # 前向收益的交易日数
+MIN_PRICE = 0.03
+MIN_VOLUME = 200_000
+ROE_LAG_DAYS = 90
+
+
+# ---------------------------------------------------------------- 定价
+
+def ncdf(x: float) -> float:
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def bs_price(S, K, T, sig, is_call, r=R) -> float:
+    """每股期权价值。"""
+    if T <= 0 or sig <= 0 or S <= 0 or K <= 0:
+        return max(S - K, 0.0) if is_call else max(K - S, 0.0)
+    sq = sig * math.sqrt(T)
+    d1 = (math.log(S / K) + (r + sig * sig / 2.0) * T) / sq
+    d2 = d1 - sq
+    if is_call:
+        return S * ncdf(d1) - K * math.exp(-r * T) * ncdf(d2)
+    return K * math.exp(-r * T) * ncdf(-d2) - S * ncdf(-d1)
+
+
+def implied_vol(price_per_share, S, K, T, is_call, lo=0.005, hi=4.0,
+                iters=50):
+    """从每股价格反解 IV。
+
+    单调性：认购在 σ→∞ 时趋向 S，认沽趋向 K·e^(−rT)，两者都有限上界且递增，
+    因此二分法可用。目标价超出可达区间时返回 None。
+    """
+    if T <= 0 or S <= 0 or K <= 0:
+        return None
+    intr = max(S - K, 0.0) if is_call else max(K - S, 0.0)
+    if price_per_share < intr - 1e-9:
+        return None
+    if bs_price(S, K, T, hi, is_call) < price_per_share:
+        return None
+    a, b = lo, hi
+    if bs_price(S, K, T, a, is_call) >= price_per_share:
+        return a
+    for _ in range(iters):
+        m = 0.5 * (a + b)
+        if bs_price(S, K, T, m, is_call) < price_per_share:
+            a = m
+        else:
+            b = m
+    return 0.5 * (a + b)
+
+
+# ---------------------------------------------------------------- 港交所数据
+
+def ensure_zip(month: int) -> bool:
+    p = os.path.join(DW, f"{month:02d}.zip")
+    if os.path.exists(p) and os.path.getsize(p) > 100_000:
+        return True
+    import requests
+    for _ in range(3):
+        try:
+            r = requests.get(f"{BASE}{month:02d}.zip", headers=HDR,
+                             timeout=180, proxies={"http": None, "https": None})
+            if r.status_code == 200 and r.content[:2] == b"PK":
+                os.makedirs(DW, exist_ok=True)
+                with open(p, "wb") as f:
+                    f.write(r.content)
+                return True
+        except Exception:  # noqa: BLE001
+            pass
+    return False
+
+
+def parse_month(month: int) -> pd.DataFrame | None:
+    if not ensure_zip(month):
+        return None
+    z = zipfile.ZipFile(os.path.join(DW, f"{month:02d}.zip"))
+    raw = z.read(z.namelist()[0]).decode("big5", "ignore")
+    rows = re.findall(r"<tr>(.*?)</tr>", raw, flags=re.S | re.I)
+    recs = []
+    for r in rows[2:]:
+        c = [re.sub(r"<[^>]+>", "", x).strip()
+             for x in re.findall(r"<td[^>]*>(.*?)</td>", r, flags=re.S | re.I)]
+        if len(c) < 31:
+            continue
+        recs.append({v: c[k] for k, v in COLS.items()})
+    if not recs:
+        return None
+    d = pd.DataFrame(recs)
+    for c in ("buy_n", "buy_px", "sell_n", "sell_px", "outstanding",
+              "out_pct", "issue_size", "delta", "iv_hkex", "high", "low",
+              "close", "volume", "turnover", "strike", "ratio"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d["date"] = pd.to_datetime(d["date"], errors="coerce")
+    d["maturity"] = pd.to_datetime(d["maturity"], errors="coerce")
+    d["code"] = d.code.astype(str).str.zfill(5)
+    d["underlying"] = d.underlying.astype(str).str.zfill(5)
+    return d.dropna(subset=["date"])
+
+
+def build_panel(months=range(1, 13)) -> pd.DataFrame:
+    """解析全部月份，算出 VWAP 与合理性标记。结果缓存。"""
+    cache = os.path.join(OUT, "panel_core.pkl")
+    if os.path.exists(cache):
+        return pd.read_pickle(cache)
+    parts = []
+    for m in months:
+        d = parse_month(m)
+        if d is not None and len(d):
+            parts.append(d)
+            print(f"  {m:02d} 月 {len(d):7d} 行  {d.date.nunique()} 天",
+                  flush=True)
+    if not parts:
+        return pd.DataFrame()
+    p = pd.concat(parts, ignore_index=True).drop_duplicates(
+        subset=["code", "date"])
+    p["vwap"] = p.turnover / p.volume.replace(0, np.nan)
+    p["px_ok"] = p.vwap.between(p.low * 0.90, p.high * 1.10)
+    p["quote_err"] = (p.close / p.vwap - 1) * 100
+    big = p.delta.abs() > 1.5
+    p.loc[big, "delta"] = p.loc[big, "delta"] / 100
+    p["delta"] = p.delta.clip(-1, 1)
+    p["dte"] = (p.maturity - p.date).dt.days
+    p.to_pickle(cache)
+    return p
+
+
+# ---------------------------------------------------------------- 标的波动
+
+def underlying_vols() -> pd.DataFrame:
+    """每只标的每日的 RV20 / RV60 / RV120 与收盘价。结果缓存。"""
+    cache = os.path.join(OUT, "uv_core.pkl")
+    if os.path.exists(cache):
+        return pd.read_pickle(cache)
+    rows = []
+    for f in os.listdir(KL):
+        if not f.endswith(".csv"):
+            continue
+        try:
+            d = pd.read_csv(os.path.join(KL, f))
+            col = "adj" if "adj" in d.columns else "px"
+            s = d.dropna(subset=[col]).copy()
+            if len(s) < 130:
+                continue
+            s["date"] = pd.to_datetime(s["date"])
+            s = s.sort_values("date").set_index("date")[col]
+            r = s.pct_change()
+            mm = pd.DataFrame({
+                "rv20": r.rolling(20).std() * math.sqrt(252) * 100,
+                "rv60": r.rolling(60).std() * math.sqrt(252) * 100,
+                "rv120": r.rolling(120).std() * math.sqrt(252) * 100,
+            })
+            mm["underlying"] = f[:-4]
+            mm["S"] = s
+            rows.append(mm.reset_index())
+        except Exception:  # noqa: BLE001
+            continue
+    if not rows:
+        return pd.DataFrame()
+    uv = pd.concat(rows, ignore_index=True)
+    uv.to_pickle(cache)
+    return uv
+
+
+# ---------------------------------------------------------------- PIT ROE
+
+def build_roe_panel() -> pd.DataFrame:
+    """(code, 可用日) → ROE（PIT 对齐，报告期 + 90 天）。
+
+    ROE 口径（半年度数据）：
+        最新为年报（12-31）  → EPS_TTM = eps(FY)
+        最新为半年报（06-30）→ EPS_TTM = eps(H1本) + eps(FY上年) − eps(H1上年)
+        ROE = EPS_TTM ÷ BPS
+    """
+    cache = os.path.join(OUT, "roe_pit_core.pkl")
+    if os.path.exists(cache):
+        return pd.read_pickle(cache)
+    rows = []
+    for f in os.listdir(FH):
+        if not f.endswith(".json"):
+            continue
+        code = f[:-5]
+        try:
+            js = json.loads(open(os.path.join(FH, f), "r",
+                                 encoding="utf-8").read())
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(js, list) or not js:
+            continue
+        recs = {}
+        for r in js:
+            try:
+                recs[pd.Timestamp(r["rd"])] = r
+            except Exception:  # noqa: BLE001
+                continue
+        if len(recs) < 2:
+            continue
+        rds = sorted(recs)
+        for i, rd in enumerate(rds):
+            cur = recs[rd]
+            eps, bps = cur.get("eps"), cur.get("bps")
+            if eps is None or bps is None or bps == 0:
+                continue
+            if rd.month == 12:
+                eps_ttm = eps
+            else:
+                fy_prev = prev_h1 = None
+                for j in range(i - 1, -1, -1):
+                    d = rds[j]
+                    if d.month == 12 and fy_prev is None:
+                        fy_prev = recs[d].get("eps")
+                    if (d.month == rd.month and d.year == rd.year - 1
+                            and prev_h1 is None):
+                        prev_h1 = recs[d].get("eps")
+                    if fy_prev is not None and prev_h1 is not None:
+                        break
+                eps_ttm = (eps * 2 if (fy_prev is None or prev_h1 is None)
+                           else eps + fy_prev - prev_h1)
+            roe = eps_ttm / bps * 100
+            if not np.isfinite(roe) or abs(roe) > 500:
+                continue
+            rows.append(dict(code=code, rd=rd,
+                             avail=rd + pd.Timedelta(days=ROE_LAG_DAYS),
+                             roe=roe))
+    r = pd.DataFrame(rows)
+    if len(r):
+        r.to_pickle(cache)
+    return r
+
+
+# ---------------------------------------------------------------- 派生
+
+def prepare(df: pd.DataFrame) -> pd.DataFrame:
+    """合并标的波动，反解 IV，算 gap。"""
+    uv = underlying_vols()
+    if uv is None or not len(uv):
+        return pd.DataFrame()
+    d = df.merge(uv, on=["underlying", "date"], how="inner")
+    d = d[d.vwap.notna() & (d.vwap > 0) & d.px_ok]
+    d = d[(d.strike > 0) & (d.ratio > 0) & (d.dte > 0)]
+    d["vmin"] = d[["rv20", "rv60", "rv120"]].min(axis=1)
+
+    is_call = d.cp.str.lower().str.startswith("call").values
+    T = (d.dte / 365.0).values
+    S = d.S.values
+    K = d.strike.values
+    px = (d.vwap * d.ratio).values
+    iv = np.full(len(d), np.nan)
+    for i in range(len(d)):
+        if not (np.isfinite(px[i]) and np.isfinite(S[i])
+                and np.isfinite(K[i]) and np.isfinite(T[i])):
+            continue
+        v = implied_vol(px[i], S[i], K[i], T[i], bool(is_call[i]))
+        if v is not None:
+            iv[i] = v
+    d["iv"] = iv * 100
+    d["gap"] = d.vmin - d.iv
+    d["call"] = is_call
+    return d
+
+
+def build_forward(d: pd.DataFrame, horizon: int = 20) -> pd.DataFrame:
+    """在 (t, t+H] 窗口内取最后可观测 VWAP 作为出场价。
+
+    不要求第 t+H 天正好成交——那样会丢掉 52% 的观测（幸存者偏差的主要来源）。
+    """
+    cal = sorted(d.date.unique())
+    pos = {x: i for i, x in enumerate(cal)}
+    d = d.copy()
+    d["di"] = d.date.map(pos)
+    d = d.sort_values(["code", "di"])
+    groups = {c: (g.di.values, g.vwap.values) for c, g in d.groupby("code")}
+    fwd_px = np.full(len(d), np.nan)
+    fwd_at = np.full(len(d), np.nan)
+    ca, da = d.code.values, d.di.values
+    for i in range(len(d)):
+        c, t = ca[i], da[i]
+        dis, pxs = groups[c]
+        lo = np.searchsorted(dis, t + 1, side="left")
+        hi = np.searchsorted(dis, t + horizon, side="right")
+        if hi > lo:
+            fwd_px[i] = pxs[hi - 1]
+            fwd_at[i] = dis[hi - 1] - t
+    d["vwap_fwd"] = fwd_px
+    d["fwd_gap"] = fwd_at
+    d["ret"] = (d.vwap_fwd / d.vwap - 1).clip(-0.99, 20)
+    return d
+
+
+def load_panel(day=None, with_roe: bool = False) -> tuple:
+    """一步拿到「某日全部可分析权证」。
+
+    返回 (DataFrame, 数据日)。with_roe=True 时附带 PIT ROE 与分位。
+    """
+    p = build_panel()
+    if day is None:
+        day = p.date.max()
+    d = p[p.date == pd.Timestamp(day)].copy()
+    d = prepare(d)
+    d = d[d.iv.notna()].copy()
+    if not len(d):
+        return d, day
+    d["otm"] = np.where(d.call, (d.strike / d.S - 1) * 100,
+                        (1 - d.strike / d.S) * 100)
+    if with_roe:
+        roe = build_roe_panel()
+        if len(roe):
+            r = roe[roe.avail <= pd.Timestamp(day)]
+            r = r.sort_values("avail").drop_duplicates("code", keep="last")
+            d["roe"] = d.underlying.map(dict(zip(r.code, r.roe)))
+            sub = d[d.roe.notna()]
+            if len(sub) and sub.roe.nunique() >= 5:
+                d.loc[sub.index, "roe_q"] = pd.qcut(
+                    sub.roe, 5, labels=False, duplicates="drop")
+    return d, day
+
+
+def attach_meta(d: pd.DataFrame) -> pd.DataFrame:
+    """补上标的名称与波动率可预测性 R²。"""
+    uni = os.path.join(OUT, "universe.csv")
+    if os.path.exists(uni):
+        u = pd.read_csv(uni, dtype={"code": str})
+        d["name"] = d.underlying.map(dict(zip(u.code.str.zfill(5), u.name)))
+    vm = os.path.join(OUT, "vol_model_v2.csv")
+    if os.path.exists(vm):
+        v = pd.read_csv(vm, dtype={"code": str})
+        d["r2"] = d.underlying.map(dict(zip(v.code.str.zfill(5), v.r2_har)))
+    return d

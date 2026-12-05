@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """时间约束下的信号评估：不问「信号有效吗」，问「在什么时间条件下有效」。
 
 为什么必须这样做：
@@ -31,7 +31,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from . import dw2
+from . import dwcore as dw2
 
 OUT = dw2.OUT
 HORIZONS = (5, 10, 20, 40, 60)
