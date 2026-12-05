@@ -169,12 +169,21 @@ class Ledger:
         raise KeyError(view_id)
 
     def stats(self) -> dict:
+        """total=全部登记数；n=已打分数；hit_rate 只算已打分的。"""
         sc = [r for r in self.rows if r["status"] == "scored"]
+        total, op = len(self.rows), sum(1 for r in self.rows if r["status"] == "open")
         if not sc:
-            return {"n": 0}
+            return {"total": total, "n": 0, "open": op, "hit_rate": None}
         hits = sum(1 for r in sc if r["outcome"]["hit"])
-        return {"n": len(sc), "hit_rate": round(hits / len(sc), 3),
-                "open": sum(1 for r in self.rows if r["status"] == "open")}
+        return {"total": total, "n": len(sc), "open": op,
+                "hit_rate": round(hits / len(sc), 3)}
+
+    def find_open(self, target: str) -> dict | None:
+        """返回该标的尚未打分的 View（用于幂等检查）。"""
+        for r in self.rows:
+            if r["target"] == target and r["status"] == "open":
+                return r
+        return None
 
     def _save(self):
         with open(self.path, "w", encoding="utf-8") as f:

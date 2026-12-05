@@ -31,27 +31,25 @@ CONF = 0.30
 
 def rule(pb_pct: float, roe: float) -> tuple[str, str] | tuple[None, str]:
     if pb_pct < 10 and roe > 10:
-        return "up", f"R1: PB分位 {pb_pct:.0f}% < 10% 且 ROE {roe:.1f}% > 10%"
+        return "up", f"R1: PB分位 {pb_pct:.0f}% < 10% 且 ROE {roe:.2f}% > 10%"
     if pb_pct > 60 and roe < 5:
-        return "down", f"R2: PB分位 {pb_pct:.0f}% > 60% 且 ROE {roe:.1f}% < 5%"
+        return "down", f"R2: PB分位 {pb_pct:.0f}% > 60% 且 ROE {roe:.2f}% < 5%"
     return None, f"不满足 R1/R2（PB分位 {pb_pct:.0f}%, ROE {roe:.1f}%）"
 
 
 def main():
-    for fn in ("hk_panorama_fixed.csv", "hk_percentile.csv"):
-        if not os.path.exists(os.path.join(ALPHA, fn)):
-            raise SystemExit(
-                f"缺少数据文件 {fn}。\n"
-                f"请先运行 alpha/hk_panorama.py → alpha/fix_roe.py → alpha/hk_pct.py\n"
-                f"（这些脚本生成 L2 指标，不属于本模块）")
-    d = pd.read_csv(os.path.join(ALPHA, "hk_panorama_fixed.csv"),
-                    dtype={"code": str})
-    p = pd.read_csv(os.path.join(ALPHA, "hk_percentile.csv"), dtype={"code": str})
-    m = d.merge(p[["code", "pb_pct_8y"]], on="code", how="left")
+    l2 = os.path.join(HERE, "out", "l2.csv")
+    if not os.path.exists(l2):
+        raise SystemExit("缺少 lens3/out/l2.csv。\n请先运行：python -m lens3.data")
+    m = pd.read_csv(l2, dtype={"code": str})
+    m["code"] = m["code"].str.zfill(5)
+    m = m.rename(columns={"l1_name": "name", "l2_pb": "pb", "l2_pe": "pe",
+                          "l2_roe": "roe_uni", "l2_pb_pct_8y": "pb_pct_8y",
+                          "l1_price": "price"})
     m = m[m.code.isin(TARGETS)].set_index("code")
 
     led = Ledger(os.path.join(HERE, "out", "ledger.json"))
-    before = led.stats().get("n", 0)
+    before = led.stats()["total"]
 
     print("=" * 68)
     print(f"预注册规则执行  |  录入日期 {dt.date.today()}  |  时间窗 {HORIZON} 天")
@@ -70,6 +68,13 @@ def main():
         if direction is None:
             print(f"    → {why}")
             print("    → 不发表 L3 观点")
+            continue
+        exist = led.find_open(code)
+        if exist:
+            print(f"    → 已有未打分 View: {exist['view_id']}（幂等跳过）")
+            created.append((code, r["name"], direction, exist["view_id"],
+                            float(r.price), float(r.pb), float(r.roe_uni),
+                            float(r.pb_pct_8y)))
             continue
         v = View(target=code, direction=direction, magnitude_pct=MAG,
                  horizon_days=HORIZON, basis=why, confidence=CONF)
