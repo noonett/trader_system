@@ -1,0 +1,23 @@
+# 数据文件不入库（体积过大：dw_panel.pkl 262MB，超过 GitHub 单文件 100MB 上限）
+# 这些文件由 python -m lens3.hkex_dw 从港交所重新下载生成，可重现，无需入库
+*.pkl
+*.parquet
+hkex_dw/*.zip
+hkex_dw/*.xls
+kline_cache/
+fin_cache/
+fin_hist/
+fin_annual/
+parts/
+
+# 小幅派生产物可以入库（CSV 结果表），上面已按后缀排除，这里保留例外
+!l2.csv
+!universe.csv
+!verdict.json
+!ledger.json
+!baseline.json
+!sector_summary.csv
+!sector_firm.csv
+!warrant_gap_matched.csv
+!shortlist.csv
+!shortlist_ranked.csv
