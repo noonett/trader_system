@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """lens3.fin_cache —— 可续跑的港股财务采集器。
 
 为什么单独一个模块：
@@ -111,9 +111,7 @@ def collect_annual(limit: int | None = None, sleep: float = 0.35) -> None:
                 json.dump(a, f, ensure_ascii=False)
             ok += 1
         else:
-            with open(p, "w", encoding="utf-8") as f:
-                json.dump([], f)
-            fail += 1
+            fail += 1        # 不写空文件：限流/异常若落盘，has() 会认为已采，永久不再重试
         time.sleep(sleep)
         if i % 100 == 0:
             el = time.time() - t0
@@ -154,13 +152,12 @@ def collect(limit: int | None = None, sleep: float = 0.35) -> None:
     t0 = time.time()
     for i, c in enumerate(todo, 1):
         r = fetch_one(c)
-        if r is not None:
+        if r is None or r.get("_error"):
+            err += 1        # 不写缓存：把限流错误存成文件会让 has() 永久跳过该股
+        else:
             with open(_path(c), "w", encoding="utf-8") as f:
                 json.dump(r, f, ensure_ascii=False)
-            if r.get("_error"):
-                err += 1
-            else:
-                ok += 1
+            ok += 1
         time.sleep(sleep)
         if i % 50 == 0:
             el = time.time() - t0

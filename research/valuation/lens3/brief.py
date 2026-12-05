@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
-"""lens3.brief —— 唯一的对外输出面。
+"""lens3.brief —— 唯一的对外输出面（全量港股）。
 
-纪律：
-    每个数字必须标注它属于哪一层。
-    L2 只输出事实性描述，禁止出现「机会/值得/建议」。
-    L3 只能来自账本里已登记的 View，不得临时生成。
+三条纪律：
+    1) 每个数字标注层级：L1 事实 / L2 指标 / L3 观点
+    2) L2 只出事实性排序，禁止「机会/值得/建议」
+    3) **覆盖度不足即拒绝交付**，不交半成品
+
+用法：
+    python -m lens3.brief                 # 默认要求：PB 覆盖 ≥60%，分位覆盖 ≥60%
+    python -m lens3.brief --min-cov 0.5   # 自定义门槛
+    python -m lens3.brief --force         # 无视门槛（仅供调试，输出会标注「不可交付」）
 """
 from __future__ import annotations
 
 import datetime as dt
-import json
 import os
 import sys
 
@@ -22,11 +26,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 L2_CSV = os.path.join(OUT, "l2.csv")
 LEDGER = os.path.join(OUT, "ledger.json")
-BASELINE = os.path.join(OUT, "baseline.json")
 MD = os.path.join(OUT, "brief.md")
 
+TOP_N = 20
 
-def _fmt(v, nd=2, suffix=""):
+
+def _f(v, nd=2, suffix=""):
     if v is None or (isinstance(v, float) and pd.isna(v)):
         return "—"
     return f"{v:.{nd}f}{suffix}"
@@ -38,22 +43,65 @@ def load_l2() -> pd.DataFrame:
     d = pd.read_csv(L2_CSV, dtype={"code": str})
     d["code"] = d["code"].str.zfill(5)
     if "l1_group" not in d.columns:
-        d["l1_group"] = "—"          # 全量 universe 无板块标签
+        d["l1_group"] = "—"
     return d
 
 
+def coverage(d: pd.DataFrame) -> dict:
+    n = len(d)
+    return {
+        "total": n,
+        "pb": int(d.l2_pb.notna().sum()),
+        "pe": int(d.l2_pe.notna().sum()),
+        "ps": int(d.l2_ps.notna().sum()),
+        "roe": int(d.l2_roe.notna().sum()),
+        "pct": int(d.l2_pb_pct_8y.notna().sum()),
+    }
+
+
+def gate(cov: dict, min_cov: float) -> tuple[bool, list[str]]:
+    """返回 (是否合格, 不合格原因)。只对分位和 ROE 设门槛——R1/R2 依赖它们。"""
+    problems = []
+    n = max(cov["total"], 1)
+    for key, label in (("pct", "PB 分位"), ("roe", "ROE")):
+        r = cov[key] / n
+        if r < min_cov:
+            problems.append(f"{label} 覆盖 {r*100:.0f}%（{cov[key]}/{n}），"
+                            f"低于门槛 {min_cov*100:.0f}%")
+    return (len(problems) == 0), problems
+
+
 def main():
+    argv = sys.argv
+    min_cov = 0.60
+    if "--min-cov" in argv:
+        min_cov = float(argv[argv.index("--min-cov") + 1])
+    force = "--force" in argv
+
     d = load_l2()
+    cov = coverage(d)
+    ok, problems = gate(cov, min_cov)
+    deliverable = ok or force
     led = Ledger(LEDGER)
     rows = led.rows
     scored = [r for r in rows if r["status"] == "scored"]
-    openv = [r for r in rows if r["status"] == "open"]
     today = dt.date.today().isoformat()
 
     L = []
     A = L.append
-    A(f"# 简报 · {today}")
+    A(f"# 港股简报 · {today}")
     A("")
+    if not ok:
+        A(f"> ⚠️ **本简报{'不可交付' if not force else '数据不足（--force 调试）'}**")
+        A(">")
+        for p in problems:
+            A(f"> - {p}")
+        A(">")
+        A("> 覆盖度不足时，任何『全市场排序』都会因样本偏差而失真。")
+        A("> 请先把 `python -m lens3.fin_cache` 与 `python -m lens3.fin_cache --annual` 跑满。")
+        A("")
+
+    # ---------------- 北极星
     A("## 【北极星】")
     A("")
     A("| 指标 | 值 | 层级 |")
@@ -63,45 +111,68 @@ def main():
     A(f"| L3 方向判断已登记 | {len(rows)} 条 | L3 |")
     A(f"| L3 已打分 | {len(scored)} 条 | L3 |")
     A(f"| **方向命中率** | **{hit}** | L3 |")
-    A(f"| L2 覆盖标的 | {len(d)} 只 | L2 |")
+    A(f"| 全量标的 | {cov['total']} 只 | L1 |")
+    A(f"| 有 PB 分位 | {cov['pct']} 只（{cov['pct']/max(cov['total'],1)*100:.0f}%） | L2 |")
     A("")
     A("> 命中率在打分前一律记为「未知」。中途浮动不算数。")
     A("")
 
-    # ---------------- L2
-    A("## 【L2 领域数据】确定性计算，不含判断")
+    # ---------------- 覆盖度
+    A("## 【数据覆盖】L1 → L2")
     A("")
-    A("### 按 ROE 排序（前 15）")
-    A("")
-    A("| 代码 | 名称 | 板块 | PB | PE | PS | **ROE** | PB分位 |")
-    A("|---|---|---|---|---|---|---|---|")
-    s = d.dropna(subset=["l2_roe"]).sort_values("l2_roe", ascending=False).head(15)
-    for r in s.itertuples():
-        A(f"| {r.code} | {r.l1_name} | {r.l1_group} | {_fmt(r.l2_pb)} | "
-          f"{_fmt(r.l2_pe, 1)} | {_fmt(r.l2_ps)} | **{_fmt(r.l2_roe, 1, '%')}** | "
-          f"{_fmt(getattr(r, 'l2_pb_pct_8y', None), 0, '%')} |")
+    A("| 指标 | 有数据 | 覆盖率 |")
+    A("|---|---|---|")
+    n = max(cov["total"], 1)
+    for k, lab in (("pb", "PB"), ("pe", "PE"), ("ps", "PS"),
+                   ("roe", "ROE"), ("pct", "PB 历史分位")):
+        A(f"| {lab} | {cov[k]} | {cov[k]/n*100:.0f}% |")
     A("")
 
-    A("### ROE > 10% 且 PB 分位 < 30%")
+    if not deliverable:
+        A("## 结论")
+        A("")
+        A("**数据不足，本轮不出排序。**")
+        _write(L, led)
+        return
+
+    # ---------------- 全市场 L2 排序
+    use = d.dropna(subset=["l2_pb_pct_8y", "l2_roe"])
+
+    A(f"## 【L2 全市场排序】基于 {len(use)} 只（有分位且有 ROE）")
     A("")
-    q = d[(d.l2_roe > 10) & (d.l2_pb_pct_8y < 30)].sort_values("l2_pb_pct_8y")
-    if len(q):
-        A("| 代码 | 名称 | PB | PE | ROE | PB分位 |")
-        A("|---|---|---|---|---|---|")
-        for r in q.itertuples():
-            A(f"| {r.code} | {r.l1_name} | {_fmt(r.l2_pb)} | {_fmt(r.l2_pe, 1)} | "
-              f"{_fmt(r.l2_roe, 1, '%')} | {_fmt(r.l2_pb_pct_8y, 0, '%')} |")
-    else:
-        A("（无）")
+    A("> 以下是**指标排序**，不是买卖建议。L2 不含方向判断。")
     A("")
 
-    A("### PB 分位最高（前 8）")
+    A(f"### A. ROE 最高且 PB 分位最低（{TOP_N}）")
+    A("")
+    A("排序键：先按 ROE 降序，再按 PB 分位升序。**不是推荐**，只是把两个 L2 指标并列呈现。")
+    A("")
+    A("| 代码 | 名称 | PB | PE | ROE | PB分位 | 营收增速 |")
+    A("|---|---|---|---|---|---|---|")
+    a = use.sort_values(["l2_roe", "l2_pb_pct_8y"], ascending=[False, True]).head(TOP_N)
+    for r in a.itertuples():
+        A(f"| {r.code} | {r.l1_name} | {_f(r.l2_pb)} | {_f(r.l2_pe,1)} | "
+          f"{_f(r.l2_roe,1,'%')} | {_f(r.l2_pb_pct_8y,0,'%')} | {_f(r.l2_yoy,1,'%')} |")
+    A("")
+
+    A(f"### B. PB 分位最低（{TOP_N}，历史最便宜）")
     A("")
     A("| 代码 | 名称 | PB | PE | ROE | PB分位 |")
     A("|---|---|---|---|---|---|")
-    for r in d.dropna(subset=["l2_pb_pct_8y"]).nlargest(8, "l2_pb_pct_8y").itertuples():
-        A(f"| {r.code} | {r.l1_name} | {_fmt(r.l2_pb)} | {_fmt(r.l2_pe, 1)} | "
-          f"{_fmt(r.l2_roe, 1, '%')} | {_fmt(r.l2_pb_pct_8y, 0, '%')} |")
+    b = use.nsmallest(TOP_N, "l2_pb_pct_8y")
+    for r in b.itertuples():
+        A(f"| {r.code} | {r.l1_name} | {_f(r.l2_pb)} | {_f(r.l2_pe,1)} | "
+          f"{_f(r.l2_roe,1,'%')} | {_f(r.l2_pb_pct_8y,0,'%')} |")
+    A("")
+
+    A(f"### C. PB 分位最高（{TOP_N}，历史最贵）")
+    A("")
+    A("| 代码 | 名称 | PB | PE | ROE | PB分位 |")
+    A("|---|---|---|---|---|---|")
+    c = use.nlargest(TOP_N, "l2_pb_pct_8y")
+    for r in c.itertuples():
+        A(f"| {r.code} | {r.l1_name} | {_f(r.l2_pb)} | {_f(r.l2_pe,1)} | "
+          f"{_f(r.l2_roe,1,'%')} | {_f(r.l2_pb_pct_8y,0,'%')} |")
     A("")
 
     # ---------------- L3
@@ -113,31 +184,33 @@ def main():
         A("| view_id | 标的 | 方向 | 幅度 | 窗口 | 依据 | 状态 |")
         A("|---|---|---|---|---|---|---|")
         for r in rows:
-            nm = d[d.code == r["target"]].l1_name.iloc[0] if r["target"] in set(d.code) else "?"
+            sub = d[d.code == r["target"]]
+            nm = sub.l1_name.iloc[0] if len(sub) else "?"
             A(f"| `{r['view_id']}` | {r['target']} {nm} | **{r['direction']}** | "
               f"{r['magnitude_pct']:.0f}% | {r['horizon_days']}天 | "
               f"{r['basis']} | {r['status']} |")
     A("")
-
-    # ---------------- 未覆盖说明
     covered = {r["target"] for r in rows}
-    uncovered = [c for c in d.code if c not in covered]
-    A(f"> **L3 未覆盖 {len(uncovered)} 只标的。** 对它们不发表方向观点——"
-      f"这是纪律，不是遗漏。")
+    A(f"> **L3 未覆盖 {len(d) - len(covered & set(d.code))} 只。** "
+      f"对它们不发表方向观点——这是纪律，不是遗漏。")
     A("")
 
-    # ---------------- 口径
+    _write(L, led)
+
+
+def _write(L: list, led):
+    A = L.append
     A("## 【口径】")
     A("")
     A("| 项 | 值 |")
     A("|---|---|")
-    A("| 价格 | 腾讯行情，最新可得 |")
-    A("| 财务 | 各公司最新报告期（见 l2.csv 的 l1_asof） |")
-    A(f"| 汇率 | USDCNY 6.6642 / 港币联汇 7.78 → HKDCNY "
-      f"{6.6642/7.78:.4f} |")
+    A("| 标的范围 | 港股全量，按可交易性过滤（见 out/universe.csv） |")
+    A("| 价格 | 新浪快照 |")
+    A("| 财务 | 各公司最新报告期（l1_asof） |")
+    A("| 汇率 | USDCNY 6.6642 / 港币联汇 7.78 → HKDCNY 0.8566 |")
     A("| ROE | **EPS_TTM ÷ BPS**（不用 ROE_AVG，它是单期值） |")
     A("| PS | 股价 ÷ 每股营收（H1×2 / Q3×4/3 年化） |")
-    A("| PB/PE 分位 | 自建序列，年度财报 9 期，披露滞后 90 天 |")
+    A("| PB 分位 | 自建序列（Yahoo 日线 + 年度 BPS，滞后 90 天） |")
     A("| 已知缺陷 | 联想 CURRENCY 字段不可信；蔚来中报港币/年报人民币 |")
     A("")
     A("**本简报不含投资建议。L2 是事实，L3 是可错的判断。**")
