@@ -30,16 +30,21 @@ OUT = dwcore.OUT
 # R = 方向对收益 / |方向错收益|；门槛 = 1/(R+1)；保守门槛用 R 的 2.5% 分位
 RULE = {
     "call": dict(
-        band=(0, 5), label="ROE 0~5%（微利未亏）",
-        ok_ret=50.2, bad_ret=-43.2, R=1.16, R_lo=0.92,
-        p_be=46.3, p_cons=52.0, bets=32,
-        verdict="R 与 1 不可区分——认购侧无统计优势"),
+        band=(0, 5), label="无有效规则（PB 阈值全部无效）",
+        ok_ret=30.9, bad_ret=-33.6, R=0.92, R_lo=0.77,
+        p_be=52.1, p_cons=56.4, bets=104,
+        verdict="R 区间含 1，认购侧无统计优势——不建议做"),
     "put": dict(
-        band=(10, 20), label="ROE 10~20%（稳定优质）",
-        ok_ret=41.9, bad_ret=-22.0, R=1.90, R_lo=1.44,
-        p_be=34.4, p_cons=40.9, bets=40,
-        verdict="R 显著>1，但独立下注仅 40（需 300+ 才可靠）"),
+        band=(10, 20), label="标的 PB >= 2.5（高估值，下跌空间大）",
+        ok_ret=38.0, bad_ret=-25.6, R=1.48, R_lo=1.22,
+        p_be=40.3, p_cons=45.1, bets=96,
+        verdict="R 显著>1，22 个标的，剔腾讯+阿里后仍为 1.13"),
 }
+# 为什么用 PB 不用 ROE：
+#   PE = PB / ROE，三者只有两个独立。
+#   ROE 版本 R=1.95 但只有 12 个标的、腾讯占 30%；
+#   PB>=2.5 版本 R=1.48，22 个标的、96 个独立下注、剔两家后仍>1。
+#   且 PB 日频更新，ROE 半年才变一次。
 
 # 持有期与凯利（payoff_wealth 的自举结果，h=20、p=55%）
 KELLY = dict(h=20, p=0.55, R=1.90, f_full=0.31, f_quarter=0.08,
@@ -65,20 +70,18 @@ def classify(r: pd.Series) -> list:
     return tags
 
 
-def roe_verdict(side: str, roe) -> str:
-    """按绝对 ROE 阈值判断是否符合规则（不再用分位）。
+def roe_verdict(side: str, val) -> str:
+    """判断是否符合规则。
 
-    认购 → 0 <= ROE < 5（微利未亏，无生存风险）
-    认沽 → 10 <= ROE < 20（稳定优质，波动低、认沽便宜）
+    认沽 → 标的 PB >= 2.5（高估值，下跌空间大）
+    认购 → 无有效规则
     """
-    if pd.isna(roe):
-        return "—"
-    r = float(roe)
-    if r <= -100:
-        return "✗负净资产"
     if side == "认购":
-        return "✓合规则" if 0 <= r < 5 else f"✗ROE {r:.1f}%"
-    return "✓合规则" if 10 <= r < 20 else f"✗ROE {r:.1f}%"
+        return "✗认购无有效规则"
+    if pd.isna(val):
+        return "—PB缺失"
+    v = float(val)
+    return "✓PB合规则" if v >= 2.5 else f"✗PB {v:.1f}"
 
 
 def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
@@ -93,7 +96,7 @@ def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
     head = (f"{'代码':7s}{'标的':13s}{'行权':>8s}{'现价':>8s}{'价外':>7s}"
             f"{'剩':>4s}{'均价':>8s}{'IV':>7s}{'最低波':>7s}{'gap':>7s}")
     if show_roe:
-        head += f"{'ROE':>8s}{'R²':>6s}  合规"
+        head += f"{'PB':>8s}{'R²':>6s}  合规"
     else:
         head += f"{'R²':>6s}"
     head += "  标记"
@@ -103,11 +106,11 @@ def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
                 f"{r.strike:>8.2f}{r.S:>8.2f}{r.otm:>+7.1f}{r.dte:>4d}"
                 f"{r.vwap:>8.4f}{r.iv:>6.1f}%{r.vmin:>6.1f}%{r.gap:>+6.1f}")
         if show_roe:
-            roe_s = f"{r.roe:.1f}%" if pd.notna(getattr(r, "roe", np.nan)) else "—"
             rr = f"{r.r2:.2f}" if pd.notna(getattr(r, "r2", np.nan)) else "—"
+            pb_s = f"{r.pb:.1f}" if pd.notna(getattr(r, "pb", np.nan)) else "—"
             vd = roe_verdict("认购" if r.call else "认沽",
-                             getattr(r, "roe", np.nan))
-            line += f"{roe_s:>8s}{rr:>6s}  {vd}"
+                             getattr(r, "pb", np.nan))
+            line += f"{pb_s:>8s}{rr:>6s}  {vd}"
         else:
             rr = f"{r.r2:.2f}" if pd.notna(getattr(r, "r2", np.nan)) else "—"
             line += f"{rr:>6s}"
@@ -155,10 +158,10 @@ def main():
         print(f"      盈亏比 R = {rule['R']:.2f}（下界 {rule['R_lo']:.2f}）  "
               f"门槛 {rule['p_be']:.1f}%  保守门槛 {rule['p_cons']:.1f}%")
         print(f"      独立下注 {rule['bets']} 个 —— {rule['verdict']}")
-        rv = sub.roe.iloc[0] if "roe" in sub else np.nan
-        if pd.notna(rv):
-            vd = roe_verdict(sd, rv)
-            print(f"该标的 ROE = {rv:.1f}%   {vd}")
+        pv = sub.pb.iloc[0] if "pb" in sub else np.nan
+        if pd.notna(pv):
+            vd = roe_verdict(sd, pv)
+            print(f"该标的 PB = {pv:.2f}   {vd}")
             if not vd.startswith("✓"):
                 print("      按规则不该做这个方向")
         print("=" * 130)
@@ -176,8 +179,7 @@ def main():
                                   ("认沽", puts, ("put",))):
             if "roe" not in sub:
                 continue
-            ok = (sub.roe.between(0, 5, inclusive="left") if side == "认购"
-                  else sub.roe.between(10, 20, inclusive="left"))
+            ok = sub.pb >= 2.5 if side == "认沽" else pd.Series(False, index=sub.index)
             s = sub[ok]
             s = s[(s.gap > 0) & (s.vwap >= 0.10) & s.dte.between(25, 120)]
             if len(s):
@@ -191,15 +193,15 @@ def main():
         if not total:
             print("  【无】今日没有同时满足「ROE 档位 + gap>0 + 成本可 + 期限可」的标的")
         for side, s in hit:
-            render(s, 15, f"【{side}】符合 rules_v1")
-        n_c = len(calls[calls.roe.between(0, 5, inclusive="left")]) if "roe" in calls else 0
-        n_p = len(puts[puts.roe.between(10, 20, inclusive="left")]) if "roe" in puts else 0
+            render(s, 15, f"【{side}】符合规则")
+        n_c = 0
+        n_p = len(puts[puts.pb >= 2.5]) if "pb" in puts else 0
         print()
         print(f"[每日] {day.date()}  认购 {len(calls)} 只  认沽 {len(puts)} 只  "
               f"可行动 {total} 只")
-        print(f"       看涨→ROE 0~5%（R=1.16，门槛46.3%，无统计优势）")
-        print(f"       看跌→ROE 10~20%（R=1.90，保守门槛40.9%，独立下注仅40）")
-        print(f"       持有20日  成本≤1%  凯利建议 1/4 = 资金8%")
+        print(f"       看涨：无有效规则（R 区间含 1，不建议做）")
+        print(f"       看跌：标的 PB>=2.5 + gap 前20%（R=1.48 区间[1.22,1.79]，保守门槛45.1%）")
+        print(f"       持有20日  成本≤1%  凯利建议 1/4 = 资金8%  依据：22标的/96独立下注")
         return
 
     print("=" * 130)
@@ -211,13 +213,11 @@ def main():
     render(calls, args.top, "【认购】全量", True)
     render(puts, args.top, "【认沽】全量", True)
 
-    if "roe" in d:
-        ok = pd.concat([calls[calls.roe.between(0, 5, inclusive="left")],
-                        puts[puts.roe.between(10, 20, inclusive="left")]])
+    if "pb" in d:
+        ok = puts[puts.pb >= 2.5].copy()
         # 剔除负净资产与无 ROE 的，再按 gap 排序
-        ok = ok[ok.roe.notna() & (ok.roe > -100)]
         render(ok.sort_values("gap", ascending=False), 40,
-               "【合规】按 rules_v1 的 ROE 档位筛选（已剔除负净资产）", True)
+               "【合规】PB >= 2.5 的认沽（认购侧无有效规则）", True)
 
     cols = ["code", "underlying", "name", "cp", "strike", "S", "otm", "dte",
             "vwap", "iv", "rv20", "rv60", "rv120", "vmin", "gap", "delta",

@@ -379,7 +379,77 @@ def load_panel(day=None, with_roe: bool = False) -> tuple:
             if len(sub) and sub.roe.nunique() >= 5:
                 d.loc[sub.index, "roe_q"] = pd.qcut(
                     sub.roe, 5, labels=False, duplicates="drop")
+        # PB = 股价 / 每股净资产（日频：股价每天变，BPS 半年变一次）
+        # 为什么要 PB 而不是 ROE：PB>=2.5 的规则有 22 个标的、96 个独立下注，
+        # 剔掉腾讯和阿里后 R 仍为 1.13；而 ROE 版本只有 12 个标的且腾讯占 30%。
+        fin = build_fin_panel()
+        if len(fin):
+            f = fin[fin.avail <= pd.Timestamp(day)]
+            f = f.sort_values("avail").drop_duplicates("code", keep="last")
+            d["bps"] = d.underlying.map(dict(zip(f.code, f.bps)))
+            d["eps_ttm"] = d.underlying.map(dict(zip(f.code, f.eps_ttm)))
+            d["pb"] = np.where(d.bps > 0, d.S / d.bps, np.nan)
+            d["pe"] = np.where(d.eps_ttm > 0, d.S / d.eps_ttm, np.nan)
     return d, day
+
+
+def build_fin_panel() -> pd.DataFrame:
+    """PIT 的 BPS 与 TTM EPS（财年识别已修正）。供 PB / PE 计算用。"""
+    cache = os.path.join(OUT, "fin_ttm_core.pkl")
+    if os.path.exists(cache):
+        return pd.read_pickle(cache)
+    rows = []
+    if not os.path.isdir(FH):
+        return pd.DataFrame()
+    for f in os.listdir(FH):
+        if not f.endswith(".json"):
+            continue
+        code = f[:-5]
+        try:
+            js = json.loads(open(os.path.join(FH, f), "r",
+                                 encoding="utf-8").read())
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(js, list) or len(js) < 2:
+            continue
+        recs = {}
+        for r in js:
+            try:
+                recs[pd.Timestamp(r["rd"])] = r
+            except Exception:  # noqa: BLE001
+                continue
+        if len(recs) < 2:
+            continue
+        rds = sorted(recs)
+        mon = {}
+        for dd in rds:
+            mon[dd.month] = mon.get(dd.month, 0) + 1
+        fy = max(mon, key=lambda m: (mon[m], m == 12))
+        for i, rd in enumerate(rds):
+            eps = recs[rd].get("eps")
+            bps = recs[rd].get("bps")
+            if eps is None or bps is None or bps == 0:
+                continue
+            if rd.month == fy:
+                e = eps
+            else:
+                fp = ps = None
+                for j in range(i - 1, -1, -1):
+                    dd = rds[j]
+                    if dd.month == fy and fp is None:
+                        fp = recs[dd].get("eps")
+                    if (dd.month == rd.month and dd.year == rd.year - 1
+                            and ps is None):
+                        ps = recs[dd].get("eps")
+                    if fp is not None and ps is not None:
+                        break
+                e = eps * 2 if (fp is None or ps is None) else eps + fp - ps
+            rows.append(dict(code=code, avail=rd + pd.Timedelta(days=ROE_LAG_DAYS),
+                             eps_ttm=e, bps=bps))
+    r = pd.DataFrame(rows)
+    if len(r):
+        r.to_pickle(cache)
+    return r
 
 
 def attach_meta(d: pd.DataFrame) -> pd.DataFrame:
