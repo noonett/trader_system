@@ -39,7 +39,10 @@ L1 事实 ──确定性计算──> L2 指标 ──判断──> L3 观点 �
 
 | 文件 | 层 | 作用 |
 |---|---|---|
-| `data.py` | L1→L2 | 唯一数据管道：行情 + 财务 + 分位，输出 `out/l2.csv` |
+| `universe.py` | L1 | 港股**全量**标的清单（2804 → 可交易 2216），只做可交易性过滤 |
+| `fin_cache.py` | L1 | 财务采集（可续跑）：`--annual` 采年度序列供分位 |
+| `klines.py` | L1 | 历史日线采集（Yahoo，腾讯已 WAF 501） |
+| `data.py` | L1→L2 | 从本地缓存组装全量 L2，输出 `out/l2.csv` |
 | `core.py` | 全 | `Fact` / `Metric` / `View` / `Ledger` + BS 定价、Delta、Theta |
 | `seed.py` | L3 | 预注册规则 R1/R2 机械执行，写入账本（幂等） |
 | `score.py` | L3 | 到期打分 |

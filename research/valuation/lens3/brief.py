@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """lens3.brief —— 唯一的对外输出面。
 
 纪律：
@@ -37,6 +37,8 @@ def load_l2() -> pd.DataFrame:
         raise SystemExit("缺少 lens3/out/l2.csv，先运行：python -m lens3.data")
     d = pd.read_csv(L2_CSV, dtype={"code": str})
     d["code"] = d["code"].str.zfill(5)
+    if "l1_group" not in d.columns:
+        d["l1_group"] = "—"          # 全量 universe 无板块标签
     return d
 
 
