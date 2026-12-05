@@ -76,6 +76,17 @@ def quality_flags(rec: dict) -> str:
     to = rec.get("l1_turnover")
     if to is not None and to < 1_000_000:      # 日成交额 < 100 万港币
         flags.append("流动性差")
+
+    # —— 现金质量：利润是否真的变成现金
+    # 物业股的典型陷阱：营收在涨、净利率好看，但经营现金流为负——
+    # 那是母公司（地产商）占款，利润是账面数字。
+    ocf = rec.get("l2_ocf_sales")
+    npm = rec.get("l2_net_margin")
+    if ocf is not None:
+        if ocf < 0:
+            flags.append("经营现金流为负")
+        elif npm and npm > 0 and (ocf / npm) < 0.4:
+            flags.append("现金转化差")
     return ",".join(flags)
 
 
@@ -122,6 +133,10 @@ def build(verbose: bool = True) -> pd.DataFrame:
 
         rec["l1_asof"] = f.get("report_date")
         rec["_bps"] = bps
+        # 现金质量：利润有没有变成现金（物业股关联方占款的征兆）
+        rec["l2_ocf_sales"] = f.get("OCF_SALES")
+        rec["l2_net_margin"] = f.get("NET_PROFIT_RATIO")
+        rec["l2_cash_ps"] = f.get("PER_NETCASH_OPERATE")
         if px and bps:
             rec["l2_pb"] = px * HKDCNY / bps
         if px and eps and eps != 0:

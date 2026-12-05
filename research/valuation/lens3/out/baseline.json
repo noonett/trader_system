@@ -1,5 +1,5 @@
 {
-  "d5234dcac5df": {
+  "a0b1569aeb94": {
     "code": "00019",
     "name": "太古股份公司Ａ",
     "dir": "down",
@@ -8,7 +8,7 @@
     "rr": 0.73,
     "confidence": 0.3
   },
-  "3eaeb02ee23c": {
+  "4c5ce2468e85": {
     "code": "00027",
     "name": "银河娱乐",
     "dir": "up",
@@ -17,7 +17,7 @@
     "rr": 1.18,
     "confidence": 0.3
   },
-  "31b943f67052": {
+  "118ee41464f2": {
     "code": "00087",
     "name": "太古股份公司Ｂ",
     "dir": "down",
@@ -26,7 +26,7 @@
     "rr": 0.54,
     "confidence": 0.3
   },
-  "a71c53b50e18": {
+  "6bbb06e9bf3d": {
     "code": "00151",
     "name": "中国旺旺",
     "dir": "up",
@@ -35,7 +35,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "bfef37f20e71": {
+  "eec3c3169c8f": {
     "code": "00168",
     "name": "青岛啤酒股份",
     "dir": "up",
@@ -44,7 +44,7 @@
     "rr": 1.58,
     "confidence": 0.3
   },
-  "b2f863810f17": {
+  "d9cdc8f65946": {
     "code": "00175",
     "name": "吉利汽车",
     "dir": "up",
@@ -53,25 +53,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "685a01ef11ff": {
-    "code": "00241",
-    "name": "阿里健康",
-    "dir": "up",
-    "px": 2.66,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "673b59875e06": {
-    "code": "00327",
-    "name": "百富环球",
-    "dir": "up",
-    "px": 3.17,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "51d1d36714c6": {
+  "d614bacee786": {
     "code": "00470",
     "name": "先导智能",
     "dir": "up",
@@ -80,7 +62,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "30a87722b8e3": {
+  "c785a3ffb403": {
     "code": "00590",
     "name": "六福集团",
     "dir": "up",
@@ -89,7 +71,7 @@
     "rr": 0.69,
     "confidence": 0.3
   },
-  "60db5eb3eca5": {
+  "6e808892b815": {
     "code": "00666",
     "name": "瑞浦兰钧",
     "dir": "up",
@@ -98,7 +80,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "b89be4b05ca4": {
+  "6fa8eb64ea80": {
     "code": "00700",
     "name": "腾讯控股",
     "dir": "up",
@@ -107,7 +89,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "e13ba98d889f": {
+  "e304b4c94ec3": {
     "code": "00780",
     "name": "同程旅行",
     "dir": "up",
@@ -116,7 +98,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "4389215a8651": {
+  "f434874278ee": {
     "code": "00799",
     "name": "IGG",
     "dir": "up",
@@ -125,7 +107,7 @@
     "rr": 1.23,
     "confidence": 0.3
   },
-  "2d59d057a9bb": {
+  "ff7e614b50c5": {
     "code": "00806",
     "name": "惠理集团",
     "dir": "up",
@@ -134,34 +116,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "267bbb2d845e": {
-    "code": "00815",
-    "name": "中国白银集团",
-    "dir": "up",
-    "px": 0.151,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "05b897eb0e9e": {
-    "code": "00894",
-    "name": "万裕科技",
-    "dir": "down",
-    "px": 0.9,
-    "cohort": "B_nontradable",
-    "rr": 0.36,
-    "confidence": 0.3
-  },
-  "e88b9fe05b67": {
-    "code": "00901",
-    "name": "华曦达",
-    "dir": "up",
-    "px": 62.55,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "0c417ab582f4": {
+  "ba19ded83c8d": {
     "code": "00917",
     "name": "趣致集团",
     "dir": "up",
@@ -170,7 +125,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "3cc0ce29f8fa": {
+  "30ce4d61c1b9": {
     "code": "00981",
     "name": "中芯国际",
     "dir": "down",
@@ -179,7 +134,7 @@
     "rr": 0.24,
     "confidence": 0.3
   },
-  "d3badd7c9c34": {
+  "be627b05b518": {
     "code": "01044",
     "name": "恒安国际",
     "dir": "up",
@@ -188,7 +143,7 @@
     "rr": 1.43,
     "confidence": 0.3
   },
-  "5a99b1975afd": {
+  "71c9f7536da3": {
     "code": "01208",
     "name": "五矿资源",
     "dir": "up",
@@ -197,7 +152,7 @@
     "rr": 1.04,
     "confidence": 0.3
   },
-  "b4ff15609b7c": {
+  "be95763bc6b6": {
     "code": "01211",
     "name": "比亚迪股份",
     "dir": "up",
@@ -206,7 +161,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "3fbdab1cfdfc": {
+  "af1380c4f004": {
     "code": "01276",
     "name": "恒瑞医药",
     "dir": "up",
@@ -215,7 +170,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "0c3e6e6d75d2": {
+  "876029f790b9": {
     "code": "01318",
     "name": "毛戈平",
     "dir": "up",
@@ -224,7 +179,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "5de1befff30c": {
+  "4d1052181ed9": {
     "code": "01364",
     "name": "古茗",
     "dir": "up",
@@ -233,7 +188,7 @@
     "rr": 1.16,
     "confidence": 0.3
   },
-  "096ec5107a38": {
+  "d93045b8fdaf": {
     "code": "01368",
     "name": "特步国际",
     "dir": "up",
@@ -242,34 +197,7 @@
     "rr": 1.22,
     "confidence": 0.3
   },
-  "e163c4bd05f6": {
-    "code": "01377",
-    "name": "鼎泰高科",
-    "dir": "up",
-    "px": 105.6,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "dc037af017e1": {
-    "code": "01425",
-    "name": "捷隆控股",
-    "dir": "up",
-    "px": 0.59,
-    "cohort": "B_nontradable",
-    "rr": 0.91,
-    "confidence": 0.3
-  },
-  "649364225dbc": {
-    "code": "01478",
-    "name": "丘钛科技",
-    "dir": "up",
-    "px": 3.615,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "91f1e43c2525": {
+  "a0fbc3c9622b": {
     "code": "01513",
     "name": "丽珠医药",
     "dir": "up",
@@ -278,7 +206,7 @@
     "rr": 0.28,
     "confidence": 0.3
   },
-  "b5309fffddf4": {
+  "7f6cc737812b": {
     "code": "01709",
     "name": "德林控股",
     "dir": "up",
@@ -287,7 +215,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "bde918e5d49c": {
+  "f0ef05baa216": {
     "code": "01767",
     "name": "TS WONDERS",
     "dir": "down",
@@ -296,7 +224,7 @@
     "rr": 0.57,
     "confidence": 0.3
   },
-  "4f2c1bb7deaf": {
+  "f16e291ad153": {
     "code": "01768",
     "name": "鸣鸣很忙",
     "dir": "up",
@@ -305,7 +233,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "b26e87f500a9": {
+  "f3f85e78f5e1": {
     "code": "01772",
     "name": "赣锋锂业",
     "dir": "up",
@@ -314,7 +242,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "7edb29d3aa30": {
+  "e8218e605449": {
     "code": "01773",
     "name": "天立国际控股",
     "dir": "up",
@@ -323,7 +251,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "ba790e249823": {
+  "0a2f5f3a921f": {
     "code": "01787",
     "name": "山东黄金",
     "dir": "up",
@@ -332,7 +260,7 @@
     "rr": 0.44,
     "confidence": 0.3
   },
-  "72db35e1ec9f": {
+  "4e88e570613e": {
     "code": "01789",
     "name": "爱康医疗",
     "dir": "up",
@@ -341,7 +269,7 @@
     "rr": 1.25,
     "confidence": 0.3
   },
-  "b504bc7cc6bb": {
+  "38676c2503e9": {
     "code": "01811",
     "name": "中广核新能源",
     "dir": "up",
@@ -350,7 +278,7 @@
     "rr": 0.77,
     "confidence": 0.3
   },
-  "6d370b20aa53": {
+  "cd1fa5ad200d": {
     "code": "01830",
     "name": "完美医疗",
     "dir": "up",
@@ -359,7 +287,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "01ec6c78b267": {
+  "258ec45cfc2c": {
     "code": "01882",
     "name": "海天国际",
     "dir": "up",
@@ -368,7 +296,7 @@
     "rr": 1.15,
     "confidence": 0.3
   },
-  "773f1d97141d": {
+  "2fda807c19e2": {
     "code": "01908",
     "name": "建发国际集团",
     "dir": "up",
@@ -377,7 +305,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "4995c2d0b14a": {
+  "756304065494": {
     "code": "01913",
     "name": "普拉达",
     "dir": "up",
@@ -386,7 +314,7 @@
     "rr": 0.83,
     "confidence": 0.3
   },
-  "f5bb59bd80e7": {
+  "18415fb3e0c8": {
     "code": "01972",
     "name": "太古地产",
     "dir": "down",
@@ -395,7 +323,7 @@
     "rr": 0.54,
     "confidence": 0.3
   },
-  "f668e03fc700": {
+  "2df4375bad83": {
     "code": "01989",
     "name": "广合科技",
     "dir": "up",
@@ -404,7 +332,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "2eca99627b09": {
+  "0a39a9f96f23": {
     "code": "01999",
     "name": "敏华控股",
     "dir": "up",
@@ -413,7 +341,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "7c349f59e1e8": {
+  "8032e2532c28": {
     "code": "02020",
     "name": "安踏体育",
     "dir": "up",
@@ -422,7 +350,7 @@
     "rr": 1.29,
     "confidence": 0.3
   },
-  "32ea4243bb7b": {
+  "5d50a90bb8b4": {
     "code": "02025",
     "name": "瑞丰动力",
     "dir": "down",
@@ -431,16 +359,7 @@
     "rr": 1.66,
     "confidence": 0.3
   },
-  "5795125d216a": {
-    "code": "02038",
-    "name": "富智康集团",
-    "dir": "down",
-    "px": 13.47,
-    "cohort": "B_nontradable",
-    "rr": 0.62,
-    "confidence": 0.3
-  },
-  "1380b8116801": {
+  "8d66316aeb5e": {
     "code": "02039",
     "name": "中集集团",
     "dir": "down",
@@ -449,7 +368,7 @@
     "rr": 0.13,
     "confidence": 0.3
   },
-  "0e1dd0bb372a": {
+  "b7d43b898475": {
     "code": "02050",
     "name": "三花智控",
     "dir": "up",
@@ -458,7 +377,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "0656a097bba4": {
+  "5be0b169ee0a": {
     "code": "02076",
     "name": "ＢＯＳＳ直聘－Ｗ",
     "dir": "up",
@@ -467,7 +386,7 @@
     "rr": 1.08,
     "confidence": 0.3
   },
-  "7f7d3021d8f0": {
+  "02a0d9230f7d": {
     "code": "02097",
     "name": "蜜雪集团",
     "dir": "up",
@@ -476,7 +395,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "1b6214da507f": {
+  "c8cfcac7e29b": {
     "code": "02145",
     "name": "上美股份",
     "dir": "up",
@@ -485,25 +404,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "b91c26798c3b": {
-    "code": "02156",
-    "name": "建发物业",
-    "dir": "up",
-    "px": 2.555,
-    "cohort": "A_tradable",
-    "rr": 1.43,
-    "confidence": 0.3
-  },
-  "e90dd39b0817": {
-    "code": "02157",
-    "name": "乐普生物",
-    "dir": "up",
-    "px": 2.345,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "df605a37a0a2": {
+  "c253f1ea4c29": {
     "code": "02259",
     "name": "紫金黄金国际",
     "dir": "up",
@@ -512,7 +413,7 @@
     "rr": 0.81,
     "confidence": 0.3
   },
-  "2967e83350d8": {
+  "78970ec19d2c": {
     "code": "02290",
     "name": "龙丰集团",
     "dir": "up",
@@ -521,7 +422,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "e89454c3e28f": {
+  "5bfb449c493b": {
     "code": "02313",
     "name": "申洲国际",
     "dir": "up",
@@ -530,7 +431,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "b3195d2920c0": {
+  "7a0b5ef4eec2": {
     "code": "02331",
     "name": "李宁",
     "dir": "up",
@@ -539,7 +440,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "99555b71a9b9": {
+  "677130e93b25": {
     "code": "02367",
     "name": "巨子生物",
     "dir": "up",
@@ -548,7 +449,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "05744bc60cd3": {
+  "ed2f0c4ed3af": {
     "code": "02373",
     "name": "美丽田园医疗健康",
     "dir": "up",
@@ -557,34 +458,7 @@
     "rr": 1.13,
     "confidence": 0.3
   },
-  "e595542f33de": {
-    "code": "02386",
-    "name": "中石化炼化工程",
-    "dir": "down",
-    "px": 5.735,
-    "cohort": "B_nontradable",
-    "rr": 0.11,
-    "confidence": 0.3
-  },
-  "0ecd8ca1d902": {
-    "code": "02436",
-    "name": "凌雄科技",
-    "dir": "down",
-    "px": 22.38,
-    "cohort": "A_tradable",
-    "rr": 1.11,
-    "confidence": 0.3
-  },
-  "00f00a567026": {
-    "code": "02475",
-    "name": "立讯精密",
-    "dir": "up",
-    "px": 45.28,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "62682b84edf1": {
+  "f98ca6b6785a": {
     "code": "02476",
     "name": "胜宏科技",
     "dir": "up",
@@ -593,25 +467,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "2a00b1adeaa6": {
-    "code": "02490",
-    "name": "乐舱控股",
-    "dir": "up",
-    "px": 4.19,
-    "cohort": "B_nontradable",
-    "rr": 0.81,
-    "confidence": 0.3
-  },
-  "f9115a151e9b": {
-    "code": "02517",
-    "name": "锅圈",
-    "dir": "up",
-    "px": 0.82,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "2ce5ea60de03": {
+  "59d644dcca40": {
     "code": "02589",
     "name": "沪上阿姨",
     "dir": "up",
@@ -620,7 +476,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "38f3e1698480": {
+  "79b5b4f952be": {
     "code": "02610",
     "name": "南山铝业国际",
     "dir": "up",
@@ -629,7 +485,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "96cf029167b7": {
+  "7f43d6d0cfbf": {
     "code": "02635",
     "name": "诺比侃",
     "dir": "up",
@@ -638,16 +494,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "65b0d90773b8": {
-    "code": "02655",
-    "name": "果下科技",
-    "dir": "up",
-    "px": 8.01,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "f96107309e83": {
+  "e40d12c389db": {
     "code": "02663",
     "name": "应力控股",
     "dir": "down",
@@ -656,25 +503,7 @@
     "rr": 0.67,
     "confidence": 0.3
   },
-  "735081b1c605": {
-    "code": "02666",
-    "name": "环球医疗",
-    "dir": "up",
-    "px": 4.385,
-    "cohort": "A_tradable",
-    "rr": 1.56,
-    "confidence": 0.3
-  },
-  "45d2171ec4b5": {
-    "code": "02669",
-    "name": "中海物业",
-    "dir": "up",
-    "px": 3.185,
-    "cohort": "A_tradable",
-    "rr": 1.38,
-    "confidence": 0.3
-  },
-  "b341735b2e6f": {
+  "d9e20628ba92": {
     "code": "02688",
     "name": "新奥能源",
     "dir": "up",
@@ -683,7 +512,7 @@
     "rr": 1.45,
     "confidence": 0.3
   },
-  "d5cefd0efe39": {
+  "3cf2e66ce6c7": {
     "code": "02691",
     "name": "南华期货股份",
     "dir": "up",
@@ -692,25 +521,7 @@
     "rr": 0.61,
     "confidence": 0.3
   },
-  "9b923984ed7b": {
-    "code": "02723",
-    "name": "深演智能",
-    "dir": "up",
-    "px": 21.92,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "1f1b0b7ef659": {
-    "code": "02768",
-    "name": "国恩科技",
-    "dir": "up",
-    "px": 38.38,
-    "cohort": "B_nontradable",
-    "rr": 0.37,
-    "confidence": 0.3
-  },
-  "50fba8bc7e6f": {
+  "cc25c507674a": {
     "code": "02788",
     "name": "创新实业",
     "dir": "up",
@@ -719,25 +530,7 @@
     "rr": 1.04,
     "confidence": 0.3
   },
-  "b8c73a1b6f76": {
-    "code": "02885",
-    "name": "彼岸控股",
-    "dir": "down",
-    "px": 2.195,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "50a42bea2e80": {
-    "code": "03200",
-    "name": "大族数控",
-    "dir": "up",
-    "px": 44.4,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "225b0d7c01bd": {
+  "6f3d232679d1": {
     "code": "03277",
     "name": "长光辰芯",
     "dir": "up",
@@ -746,16 +539,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "6f02e69fcca2": {
-    "code": "03296",
-    "name": "华勤技术",
-    "dir": "up",
-    "px": 47.5,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "1f9d42519b73": {
+  "1e615084a03c": {
     "code": "03311",
     "name": "中国建筑国际",
     "dir": "up",
@@ -764,7 +548,7 @@
     "rr": 1.05,
     "confidence": 0.3
   },
-  "173509e53221": {
+  "a53176fd6830": {
     "code": "03316",
     "name": "滨江服务",
     "dir": "up",
@@ -773,7 +557,7 @@
     "rr": 1.38,
     "confidence": 0.3
   },
-  "c80e64424983": {
+  "7fc9847b0acc": {
     "code": "03355",
     "name": "飞速创新",
     "dir": "up",
@@ -782,7 +566,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "c1a9c626b545": {
+  "a5136161428f": {
     "code": "03396",
     "name": "联想控股",
     "dir": "down",
@@ -791,16 +575,7 @@
     "rr": 0.27,
     "confidence": 0.3
   },
-  "2885e8fe4702": {
-    "code": "03636",
-    "name": "金浔资源",
-    "dir": "up",
-    "px": 4.41,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "c276601b4a8e": {
+  "712432502607": {
     "code": "03677",
     "name": "正力新能",
     "dir": "up",
@@ -809,16 +584,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "0ed8609f65b1": {
-    "code": "03678",
-    "name": "弘业期货",
-    "dir": "down",
-    "px": 1.67,
-    "cohort": "B_nontradable",
-    "rr": 0.25,
-    "confidence": 0.3
-  },
-  "b21a0b8e2f2e": {
+  "d49839df2e00": {
     "code": "03750",
     "name": "宁德时代",
     "dir": "up",
@@ -827,7 +593,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "4d66080634dd": {
+  "5844363ab67f": {
     "code": "03880",
     "name": "泰德医药",
     "dir": "up",
@@ -836,7 +602,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "64830c31e96a": {
+  "27c703cd25d2": {
     "code": "03908",
     "name": "中金公司",
     "dir": "up",
@@ -845,7 +611,7 @@
     "rr": 0.98,
     "confidence": 0.3
   },
-  "44c63fa092fc": {
+  "90f007a96dc8": {
     "code": "03918",
     "name": "金界控股",
     "dir": "up",
@@ -854,7 +620,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "f5dab7d7256e": {
+  "dd532f5a31ac": {
     "code": "03986",
     "name": "兆易创新",
     "dir": "up",
@@ -863,7 +629,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "daeca2f092bb": {
+  "1c8488bcdee5": {
     "code": "06030",
     "name": "中信证券",
     "dir": "up",
@@ -872,16 +638,7 @@
     "rr": 0.71,
     "confidence": 0.3
   },
-  "2d40dd3926e8": {
-    "code": "06049",
-    "name": "保利物业",
-    "dir": "up",
-    "px": 25.28,
-    "cohort": "A_tradable",
-    "rr": 1.79,
-    "confidence": 0.3
-  },
-  "2fa92f51d5b8": {
+  "20a84dc9e15b": {
     "code": "06110",
     "name": "滔搏",
     "dir": "up",
@@ -890,16 +647,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "9c12c40e00c8": {
-    "code": "06168",
-    "name": "周六福",
-    "dir": "up",
-    "px": 9.885,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "db4053a4dfc2": {
+  "710ec5b34580": {
     "code": "06181",
     "name": "老铺黄金",
     "dir": "up",
@@ -908,7 +656,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "d2b10f867b09": {
+  "c89c774dcab0": {
     "code": "06658",
     "name": "溜溜梅",
     "dir": "up",
@@ -917,7 +665,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "cb1a18c15ec4": {
+  "3255122ec5cb": {
     "code": "06690",
     "name": "海尔智家",
     "dir": "up",
@@ -926,7 +674,7 @@
     "rr": 0.79,
     "confidence": 0.3
   },
-  "bc5e79e91b2a": {
+  "482e2d7571c6": {
     "code": "06693",
     "name": "赤峰黄金",
     "dir": "up",
@@ -935,16 +683,7 @@
     "rr": 0.79,
     "confidence": 0.3
   },
-  "2ffe1d971ed2": {
-    "code": "06715",
-    "name": "鲟龙科技",
-    "dir": "up",
-    "px": 42.0,
-    "cohort": "B_nontradable",
-    "rr": 0.5,
-    "confidence": 0.3
-  },
-  "a0ef632bf778": {
+  "edcb5492ed6f": {
     "code": "06809",
     "name": "澜起科技",
     "dir": "up",
@@ -953,7 +692,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "66ce7bc03b72": {
+  "fa296193a7ec": {
     "code": "06829",
     "name": "龙升集团控股",
     "dir": "down",
@@ -962,7 +701,7 @@
     "rr": 0.6,
     "confidence": 0.3
   },
-  "a3286aa0e179": {
+  "e4fef9aece43": {
     "code": "06831",
     "name": "绿茶集团",
     "dir": "up",
@@ -971,7 +710,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "eeb77504dd01": {
+  "e72fda934bca": {
     "code": "06862",
     "name": "海底捞",
     "dir": "up",
@@ -980,7 +719,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "455d553dcaa2": {
+  "e523f5c9f910": {
     "code": "06936",
     "name": "顺丰控股",
     "dir": "up",
@@ -989,7 +728,7 @@
     "rr": 0.62,
     "confidence": 0.3
   },
-  "f2d48a7c4c26": {
+  "bd1629bbbef3": {
     "code": "06951",
     "name": "三环集团",
     "dir": "up",
@@ -998,7 +737,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "459175201e27": {
+  "b6ed72115874": {
     "code": "06980",
     "name": "八马茶业",
     "dir": "up",
@@ -1007,7 +746,7 @@
     "rr": 0.73,
     "confidence": 0.3
   },
-  "4ca971e901a4": {
+  "0161c7aa7eed": {
     "code": "07618",
     "name": "京东工业",
     "dir": "up",
@@ -1016,16 +755,7 @@
     "rr": 0.23,
     "confidence": 0.3
   },
-  "81524f8f0eeb": {
-    "code": "08162",
-    "name": "港银控股",
-    "dir": "up",
-    "px": 0.625,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "b1708506ad83": {
+  "5627db42c00b": {
     "code": "09696",
     "name": "天齐锂业",
     "dir": "up",
@@ -1034,7 +764,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "6c529e9b53cd": {
+  "f3ab990fcd74": {
     "code": "09698",
     "name": "万国数据－ＳＷ",
     "dir": "up",
@@ -1043,25 +773,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "57c2b182c754": {
-    "code": "09699",
-    "name": "顺丰同城",
-    "dir": "up",
-    "px": 7.285,
-    "cohort": "B_nontradable",
-    "rr": 0.8,
-    "confidence": 0.3
-  },
-  "16fbe7545f7f": {
-    "code": "09890",
-    "name": "贪玩",
-    "dir": "up",
-    "px": 5.71,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "c117bf2d6524": {
+  "88d99c8ecb77": {
     "code": "09899",
     "name": "网易云音乐",
     "dir": "up",
@@ -1070,7 +782,7 @@
     "rr": 0.92,
     "confidence": 0.3
   },
-  "a3a12cc5366e": {
+  "ed7f533e8222": {
     "code": "09973",
     "name": "奇瑞汽车",
     "dir": "up",
@@ -1079,7 +791,7 @@
     "rr": 1.07,
     "confidence": 0.3
   },
-  "4b52079c3665": {
+  "478250e490e3": {
     "code": "09979",
     "name": "绿城管理控股",
     "dir": "up",
@@ -1088,7 +800,7 @@
     "rr": 1.15,
     "confidence": 0.3
   },
-  "e656a474a10a": {
+  "62c3df34591a": {
     "code": "09980",
     "name": "东鹏饮料",
     "dir": "up",
@@ -1097,7 +809,7 @@
     "rr": 1.14,
     "confidence": 0.3
   },
-  "c1f5d6348a0b": {
+  "c50b9f48eac7": {
     "code": "09981",
     "name": "沃尔核材",
     "dir": "up",
@@ -1106,16 +818,7 @@
     "rr": 0.5,
     "confidence": 0.3
   },
-  "47b036c41208": {
-    "code": "09985",
-    "name": "卫龙美味",
-    "dir": "up",
-    "px": 6.61,
-    "cohort": "B_nontradable",
-    "rr": 0.75,
-    "confidence": 0.3
-  },
-  "1d02c538c308": {
+  "819e199056dc": {
     "code": "09999",
     "name": "网易",
     "dir": "up",
@@ -1123,23 +826,5 @@
     "cohort": "B_nontradable",
     "rr": 0.84,
     "confidence": 0.3
-  },
-  "6d00a11891c2": {
-    "code": "00700",
-    "name": "腾讯控股",
-    "dir": "down",
-    "px": 334.39999,
-    "cohort": "A_tradable",
-    "rr": 1.14,
-    "confidence": 0.3
-  },
-  "a7f91457eee6": {
-    "code": "01810",
-    "name": "小米集团－Ｗ",
-    "dir": "up",
-    "px": 24.02,
-    "cohort": "B_nontradable",
-    "rr": 0.59,
-    "confidence": 0.22
   }
 }
