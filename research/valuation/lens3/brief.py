@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """lens3.brief —— 唯一的对外输出面。
 
 纪律：
@@ -114,7 +114,7 @@ def main():
             nm = d[d.code == r["target"]].l1_name.iloc[0] if r["target"] in set(d.code) else "?"
             A(f"| `{r['view_id']}` | {r['target']} {nm} | **{r['direction']}** | "
               f"{r['magnitude_pct']:.0f}% | {r['horizon_days']}天 | "
-              f"{r['basis'][:36]} | {r['status']} |")
+              f"{r['basis']} | {r['status']} |")
     A("")
 
     # ---------------- 未覆盖说明
