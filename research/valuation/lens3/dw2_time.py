@@ -44,12 +44,22 @@ def load_panel():
         return None
     df = pd.read_pickle(p)
     d = dw2.prepare(df)
-    d = d.sort_values(["code", "date"])
+    # 注意：这里必须用 dwcore.forward_return，不能用 groupby.shift(-h)。
+    # shift 按观测行数位移，而权证中位只有 20 条观测、密度 0.53，
+    # 会让 32.7% 的「h 日」实际跨越超过 1.25h 个交易日。
     for h in HORIZONS:
-        d[f"ret{h}"] = d.groupby("code")["vwap"].shift(-h) / d.vwap - 1
-    # 区制代理：当日全市场标的的 RV20 中位数
-    reg = d.groupby("date")["rv20"].median().rename("mkt_vol")
-    d = d.merge(reg.reset_index(), on="date", how="left")
+        d[f"ret{h}"] = dw2.forward_return(d, h)
+    # 区制：用 regime_monitor 的标的等权口径，不用权证数量加权。
+    # 后者会被权证多的发行人主导（华虹 27 只、中芯 19 只），
+    # 两者的判定一致率只有 54%，那不是一个东西。
+    from . import regime_monitor as RM
+    wu = RM.warrant_universe()
+    sw = RM.vol_series(wu, "warrant")
+    lo_q, hi_q = sw.quantile(1 / 3), sw.quantile(2 / 3)
+    reg = RM.stable_regime(sw, lo_q, hi_q).rename("regime_u")
+    d = d.merge(reg.reset_index().rename(columns={"index": "date"}),
+                on="date", how="left")
+    d["mkt_vol"] = d.date.map(sw)
     return d
 
 
@@ -124,8 +134,8 @@ def main():
     print("=" * 92)
     mv = base.groupby("date")["mkt_vol"].first()
     lo, hi = mv.quantile(0.33), mv.quantile(0.67)
-    base["regime"] = np.where(base.mkt_vol <= lo, "低波期",
-                              np.where(base.mkt_vol >= hi, "高波期", "中波期"))
+    print(f"  注意：区制判定用 regime_monitor 的标的等权口径（阈值 {lo:.1f}/{hi:.1f}）")
+    base["regime"] = base["regime_u"]
     print(f"  全市场 RV20 中位：低波期 ≤{lo:.1f}%   高波期 ≥{hi:.1f}%")
     print(f"\n  {'区制':8s}{'天数':>6s}" + "".join(f"{h:>16d}日" for h in HORIZONS))
     for rg in ("低波期", "中波期", "高波期"):

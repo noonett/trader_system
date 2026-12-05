@@ -306,7 +306,8 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def build_forward(d: pd.DataFrame, horizon: int = 20) -> pd.DataFrame:
+def build_forward(d: pd.DataFrame, horizon: int = 20,
+                  keep_index: bool = True) -> pd.DataFrame:
     """在 (t, t+H] 窗口内取最后可观测 VWAP 作为出场价。
 
     不要求第 t+H 天正好成交——那样会丢掉 52% 的观测（幸存者偏差的主要来源）。
@@ -314,6 +315,7 @@ def build_forward(d: pd.DataFrame, horizon: int = 20) -> pd.DataFrame:
     cal = sorted(d.date.unique())
     pos = {x: i for i, x in enumerate(cal)}
     d = d.copy()
+    d["_orig"] = np.arange(len(d))
     d["di"] = d.date.map(pos)
     d = d.sort_values(["code", "di"])
     groups = {c: (g.di.values, g.vwap.values) for c, g in d.groupby("code")}
@@ -331,7 +333,18 @@ def build_forward(d: pd.DataFrame, horizon: int = 20) -> pd.DataFrame:
     d["vwap_fwd"] = fwd_px
     d["fwd_gap"] = fwd_at
     d["ret"] = (d.vwap_fwd / d.vwap - 1).clip(-0.99, 20)
+    if keep_index:
+        d = d.sort_values("_orig").drop(columns=["_orig"])
+        d.index = d["_orig"].values if "_orig" in d else d.index
     return d
+
+
+def forward_return(d: pd.DataFrame, horizon: int = 20) -> pd.Series:
+    """返回与输入同序的前向收益 Series（不要求第 t+h 天正好成交）。"""
+    out = build_forward(d, horizon, keep_index=False)
+    s = pd.Series(np.nan, index=np.arange(len(d)))
+    s.loc[out["_orig"].values] = out["ret"].values
+    return pd.Series(s.values, index=d.index)
 
 
 def load_panel(day=None, with_roe: bool = False) -> tuple:
