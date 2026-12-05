@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """当日筛选 v2 —— 复用 dw2 的数据层与定价函数，不重复实现。
 
 与上一版的差别：
@@ -21,16 +21,20 @@ from . import dw2
 OUT = dw2.OUT
 
 
-def screen(day: str = "2026-12-04"):
+def screen(day=None, quiet: bool = False):
     p = pd.read_pickle(os.path.join(OUT, "panel_v2.pkl"))
+    if day is None:
+        day = p.date.max()
     d = p[p.date == pd.Timestamp(day)].copy()
     if not len(d):
         print(f"面板中没有 {day}")
         return None
-    print(f"{day}   权证 {len(d)} 只   标的 {d.underlying.nunique()} 个")
+    if not quiet:
+        print(f"{day}   权证 {len(d)} 只   标的 {d.underlying.nunique()} 个")
 
     d = dw2.prepare(d)
-    print(f"合并标的波动后 {len(d)} 行，可算 IV {d.iv.notna().sum()} 行\n")
+    if not quiet:
+        print(f"合并标的波动后 {len(d)} 行，可算 IV {d.iv.notna().sum()} 行\n")
 
     vm = pd.read_csv(os.path.join(OUT, "vol_model_v2.csv"), dtype={"code": str})
     r2 = dict(zip(vm.code.str.zfill(5), vm.r2_har))
@@ -49,15 +53,14 @@ def screen(day: str = "2026-12-04"):
              & d.delta.abs().between(0.15, 0.85) & (d.otm.abs() <= 40)
              & (d.volume >= dw2.MIN_VOLUME) & d.dte.between(30, 200)
              & d.r2.notna()].copy()
-    print("=" * 88)
-    print("过滤漏斗")
-    print("=" * 88)
-    print(f"  当日有成交价与波动数据            {len(d):5d}")
-    print(f"  IV 可算                          {d.iv.notna().sum():5d}")
-    print(f"  价格≥{dw2.MIN_PRICE} 且 |Delta| 0.15~0.85 且 |价外|≤40%   "
-          f"{len(base):5d}")
-    print(f"  再要求 成交≥{dw2.MIN_VOLUME//1000}千 且 剩余 30~200 天      "
-          f"{len(base):5d}")
+    if not quiet:
+        print("=" * 88)
+        print("过滤漏斗")
+        print("=" * 88)
+    if False:
+        print(f"  当日有成交价与波动数据            {len(d):5d}")
+        print(f"  IV 可算                          {d.iv.notna().sum():5d}")
+        print(f"  可交易区间                        {len(base):5d}")
 
     def z(x):
         sd = x.std(ddof=0)
@@ -70,14 +73,17 @@ def screen(day: str = "2026-12-04"):
 
     g = base[base.gap > 0]
     s = g[g.r2 > 0.2]
-    print(f"\n  ① 价格便宜（gap>0）              {len(g):5d}")
-    print(f"  ② 且 波动可预测（R²>0.2）        {len(s):5d}")
+    if not quiet:
+        print(f"\n  ① 价格便宜（gap>0）              {len(g):5d}")
+        print(f"  ② 且 波动可预测（R²>0.2）        {len(s):5d}")
 
     cols = ["code", "name", "cp", "strike", "S", "otm", "dte", "vwap",
             "iv", "vmin", "gap", "out_pct", "delta", "r2", "volume"]
 
-    for title, sub in (("【双重门槛通过】", s),
-                       ("【仅价格便宜、Top15】", g.nlargest(15, "score"))):
+    pairs = ([] if quiet else
+             [("【双重门槛通过】", s),
+              ("【仅价格便宜、Top15】", g.nlargest(15, "score"))])
+    for title, sub in pairs:
         print()
         print("=" * 122)
         print(f"{title}{len(sub)} 只")
@@ -99,10 +105,13 @@ def screen(day: str = "2026-12-04"):
         s.sort_values("score", ascending=False).to_csv(
             os.path.join(OUT, "screen_v2_final.csv"), index=False,
             encoding="utf-8-sig")
-        print(f"\n  → out/screen_v2_final.csv")
     base.to_pickle(os.path.join(OUT, "screen_v2_all.pkl"))
+    if quiet:
+        return base
 
     # 通过②的标的概况
+    if quiet:
+        return base
     print()
     print("=" * 88)
     print("当日 R²>0.2 的标的分布（决定第二道门能不能过）")
