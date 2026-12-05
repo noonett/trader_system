@@ -1,0 +1,50 @@
+[
+  {
+    "target": "00700",
+    "direction": "up",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R1: PB分位 1% < 10% 且 ROE 19.5% > 10%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "a885f83084c1",
+    "status": "open",
+    "outcome": null
+  },
+  {
+    "target": "01211",
+    "direction": "up",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R1: PB分位 0% < 10% 且 ROE 12.7% > 10%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "9a72f7176c59",
+    "status": "open",
+    "outcome": null
+  },
+  {
+    "target": "03750",
+    "direction": "up",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R1: PB分位 1% < 10% 且 ROE 22.7% > 10%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "c45ce2c2f56a",
+    "status": "open",
+    "outcome": null
+  },
+  {
+    "target": "01347",
+    "direction": "down",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R2: PB分位 62% > 60% 且 ROE 2.6% < 5%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "8a5ad78b27dd",
+    "status": "open",
+    "outcome": null
+  }
+]
