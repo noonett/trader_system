@@ -223,10 +223,39 @@ def main():
         A(f"> 完整 {len(rows)} 条见 `lens3/out/ledger.json`。")
         A("")
 
+        # ---- 风险标记汇总
+        vt = [r for r in rows if "价值陷阱" in str(r.get("conflict", ""))]
+        rv = [r for r in rows if "反转风险" in str(r.get("conflict", ""))]
+        if vt or rv:
+            A("## 【风险标记】规则判断的内部矛盾")
+            A("")
+            A(f"- **价值陷阱风险 {len(vt)} 条**：看涨但营收负增长——"
+              f"PB 分位低可能反映基本面恶化，不是被错杀")
+            A(f"- **反转风险 {len(rv)} 条**：看跌但营收高增长——"
+              f"ROE 低可能处于投入期，不是盈利恶化")
+            A("")
+            if vt:
+                A(f"价值陷阱前 10（按营收降幅）：")
+                A("")
+                A("| 代码 | 名称 | PB | ROE | PB分位 | 营收增速 |")
+                A("|---|---|---|---|---|---|")
+                tmp = []
+                for r in vt:
+                    sub = d[d.code == r["target"]]
+                    if len(sub):
+                        tmp.append(sub.iloc[0])
+                tmp = sorted(tmp, key=lambda x: (x.l2_yoy if pd.notna(x.l2_yoy) else 0))[:10]
+                for s in tmp:
+                    A(f"| {s.code} | {s.l1_name} | {_f(s.l2_pb)} | "
+                      f"{_f(s.l2_roe,1,'%')} | {_f(s.l2_pb_pct_8y,0,'%')} | "
+                      f"{_f(s.l2_yoy,1,'%')} |")
+                A("")
+
         # ---- 带完整分析的观点（人工登记，非规则机械生成）
-        deep = [r for r in rows if r.get("thesis")]
+        deep = [r for r in rows
+                if str(r.get("basis","")).startswith(("赔率派","规则外"))]
         if deep:
-            A(f"## 【重点观点】带完整推理的 {len(deep)} 条")
+            A(f"## 【人工观点】带完整推理的 {len(deep)} 条")
             A("")
             A("> 规则机械生成的 125 条只有一句触发依据；下面这几条记了"
               "**为什么押、押的是什么、什么会证明我错**。")
