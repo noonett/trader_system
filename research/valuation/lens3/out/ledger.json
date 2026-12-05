@@ -46,5 +46,17 @@
     "view_id": "8a5ad78b27dd",
     "status": "open",
     "outcome": null
+  },
+  {
+    "target": "00981",
+    "direction": "down",
+    "magnitude_pct": 10.0,
+    "horizon_days": 60,
+    "basis": "R2: PB分位 69% > 60% 且 ROE 4.96% < 5%",
+    "confidence": 0.3,
+    "created": "2026-12-05",
+    "view_id": "0ae742f70c40",
+    "status": "open",
+    "outcome": null
   }
 ]
