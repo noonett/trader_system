@@ -26,13 +26,24 @@ from . import dwcore
 
 OUT = dwcore.OUT
 
-# rules_v1 的验证结果
+# 验证结果（payoff.py / payoff_h.py / payoff_wealth.py，2026-12-06）
+# R = 方向对收益 / |方向错收益|；门槛 = 1/(R+1)；保守门槛用 R 的 2.5% 分位
 RULE = {
-    "call": dict(roe_q=0, label="Q1（ROE 最低档）",
-                 ok_ret=42.55, bad_ret=-37.39, p_be=46.8),
-    "put": dict(roe_q=None, label="Q4（ROE 60-80% 分位），其次 Q3",
-                ok_ret=48.51, bad_ret=-21.97, p_be=31.2),
+    "call": dict(
+        band=(0, 5), label="ROE 0~5%（微利未亏）",
+        ok_ret=50.2, bad_ret=-43.2, R=1.16, R_lo=0.92,
+        p_be=46.3, p_cons=52.0, bets=32,
+        verdict="R 与 1 不可区分——认购侧无统计优势"),
+    "put": dict(
+        band=(10, 20), label="ROE 10~20%（稳定优质）",
+        ok_ret=41.9, bad_ret=-22.0, R=1.90, R_lo=1.44,
+        p_be=34.4, p_cons=40.9, bets=40,
+        verdict="R 显著>1，但独立下注仅 40（需 300+ 才可靠）"),
 }
+
+# 持有期与凯利（payoff_wealth 的自举结果，h=20、p=55%）
+KELLY = dict(h=20, p=0.55, R=1.90, f_full=0.31, f_quarter=0.08,
+             median_wealth=3.13, p_profit=0.78, tail5=0.29)
 
 
 def classify(r: pd.Series) -> list:
@@ -54,14 +65,20 @@ def classify(r: pd.Series) -> list:
     return tags
 
 
-def roe_verdict(side: str, q) -> str:
-    """按 rules_v1 判断该 ROE 档是否符合规则。"""
-    if pd.isna(q):
+def roe_verdict(side: str, roe) -> str:
+    """按绝对 ROE 阈值判断是否符合规则（不再用分位）。
+
+    认购 → 0 <= ROE < 5（微利未亏，无生存风险）
+    认沽 → 10 <= ROE < 20（稳定优质，波动低、认沽便宜）
+    """
+    if pd.isna(roe):
         return "—"
-    q = int(q)
+    r = float(roe)
+    if r <= -100:
+        return "✗负净资产"
     if side == "认购":
-        return "✓合规则" if q == 0 else "✗不在Q1"
-    return "✓首选Q4" if q == 3 else ("△备选Q3" if q == 2 else "✗不在Q3/Q4")
+        return "✓合规则" if 0 <= r < 5 else f"✗ROE {r:.1f}%"
+    return "✓合规则" if 10 <= r < 20 else f"✗ROE {r:.1f}%"
 
 
 def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
@@ -76,7 +93,7 @@ def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
     head = (f"{'代码':7s}{'标的':13s}{'行权':>8s}{'现价':>8s}{'价外':>7s}"
             f"{'剩':>4s}{'均价':>8s}{'IV':>7s}{'最低波':>7s}{'gap':>7s}")
     if show_roe:
-        head += f"{'ROE':>8s}{'档':>4s}{'R²':>6s}  合规"
+        head += f"{'ROE':>8s}{'R²':>6s}  合规"
     else:
         head += f"{'R²':>6s}"
     head += "  标记"
@@ -86,12 +103,11 @@ def render(df: pd.DataFrame, n: int, title: str, show_roe: bool = True):
                 f"{r.strike:>8.2f}{r.S:>8.2f}{r.otm:>+7.1f}{r.dte:>4d}"
                 f"{r.vwap:>8.4f}{r.iv:>6.1f}%{r.vmin:>6.1f}%{r.gap:>+6.1f}")
         if show_roe:
-            rq = f"Q{int(r.roe_q)+1}" if pd.notna(getattr(r, "roe_q", np.nan)) else "—"
             roe_s = f"{r.roe:.1f}%" if pd.notna(getattr(r, "roe", np.nan)) else "—"
             rr = f"{r.r2:.2f}" if pd.notna(getattr(r, "r2", np.nan)) else "—"
             vd = roe_verdict("认购" if r.call else "认沽",
-                             getattr(r, "roe_q", np.nan))
-            line += f"{roe_s:>8s}{rq:>4s}{rr:>6s}  {vd}"
+                             getattr(r, "roe", np.nan))
+            line += f"{roe_s:>8s}{rr:>6s}  {vd}"
         else:
             rr = f"{r.r2:.2f}" if pd.notna(getattr(r, "r2", np.nan)) else "—"
             line += f"{rr:>6s}"
@@ -134,13 +150,15 @@ def main():
         print("=" * 130)
         print(f"{und} {nm}  {sd}   标的现价 {sub.S.iloc[0]:.2f}   数据日 {day.date()}")
         rule = RULE["call" if want_call else "put"]
-        print(f"规则：{sd} → ROE {rule['label']}")
-        print(f"      方向对 {rule['ok_ret']:+.2f}% / 方向错 {rule['bad_ret']:+.2f}%"
-              f" / 最低准确率 {rule['p_be']:.1f}%")
-        rq = sub.roe_q.iloc[0] if "roe_q" in sub else np.nan
-        if pd.notna(rq):
-            vd = roe_verdict(sd, rq)
-            print(f"该标的 ROE 档位：Q{int(rq)+1}   {vd}")
+        print(f"规则：{sd} → {rule['label']}")
+        print(f"      方向对 {rule['ok_ret']:+.2f}% / 方向错 {rule['bad_ret']:+.2f}%")
+        print(f"      盈亏比 R = {rule['R']:.2f}（下界 {rule['R_lo']:.2f}）  "
+              f"门槛 {rule['p_be']:.1f}%  保守门槛 {rule['p_cons']:.1f}%")
+        print(f"      独立下注 {rule['bets']} 个 —— {rule['verdict']}")
+        rv = sub.roe.iloc[0] if "roe" in sub else np.nan
+        if pd.notna(rv):
+            vd = roe_verdict(sd, rv)
+            print(f"该标的 ROE = {rv:.1f}%   {vd}")
             if not vd.startswith("✓"):
                 print("      按规则不该做这个方向")
         print("=" * 130)
@@ -154,11 +172,13 @@ def main():
     if args.daily:
         # 每日检查：只报符合规则的
         hit = []
-        for side, sub, want_q in (("认购", calls, [0]),
-                                  ("认沽", puts, [3, 2])):
-            if "roe_q" not in sub:
+        for side, sub, cond in (("认购", calls, ("call",)),
+                                  ("认沽", puts, ("put",))):
+            if "roe" not in sub:
                 continue
-            s = sub[sub.roe_q.isin(want_q)]
+            ok = (sub.roe.between(0, 5, inclusive="left") if side == "认购"
+                  else sub.roe.between(10, 20, inclusive="left"))
+            s = sub[ok]
             s = s[(s.gap > 0) & (s.vwap >= 0.10) & s.dte.between(25, 120)]
             if len(s):
                 hit.append((side, s))
@@ -172,14 +192,14 @@ def main():
             print("  【无】今日没有同时满足「ROE 档位 + gap>0 + 成本可 + 期限可」的标的")
         for side, s in hit:
             render(s, 15, f"【{side}】符合 rules_v1")
-        n_c = len(calls[ (calls.roe_q == 0)]) if "roe_q" in calls else 0
-        n_p = len(puts[puts.roe_q.isin([3, 2])]) if "roe_q" in puts else 0
+        n_c = len(calls[calls.roe.between(0, 5, inclusive="left")]) if "roe" in calls else 0
+        n_p = len(puts[puts.roe.between(10, 20, inclusive="left")]) if "roe" in puts else 0
         print()
-        print(f"[每日] {day.date()}  认购 {len(calls)} 只（Q1 合规 {n_c}）  "
-              f"认沽 {len(puts)} 只（Q3/Q4 合规 {n_p}）  "
+        print(f"[每日] {day.date()}  认购 {len(calls)} 只  认沽 {len(puts)} 只  "
               f"可行动 {total} 只")
-        print(f"       规则：看涨→Q1 门槛46.8%   看跌→Q4 门槛31.2%   "
-              f"持有20日  成本≤1%")
+        print(f"       看涨→ROE 0~5%（R=1.16，门槛46.3%，无统计优势）")
+        print(f"       看跌→ROE 10~20%（R=1.90，保守门槛40.9%，独立下注仅40）")
+        print(f"       持有20日  成本≤1%  凯利建议 1/4 = 资金8%")
         return
 
     print("=" * 130)
@@ -191,9 +211,9 @@ def main():
     render(calls, args.top, "【认购】全量", True)
     render(puts, args.top, "【认沽】全量", True)
 
-    if "roe_q" in d:
-        ok = pd.concat([calls[calls.roe_q == 0],
-                        puts[puts.roe_q.isin([3, 2])]])
+    if "roe" in d:
+        ok = pd.concat([calls[calls.roe.between(0, 5, inclusive="left")],
+                        puts[puts.roe.between(10, 20, inclusive="left")]])
         # 剔除负净资产与无 ROE 的，再按 gap 排序
         ok = ok[ok.roe.notna() & (ok.roe > -100)]
         render(ok.sort_values("gap", ascending=False), 40,
