@@ -23,7 +23,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 27.4,
     "target_pct": -20.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00027",
@@ -49,7 +51,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 34.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00087",
@@ -75,7 +79,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 29.5,
     "target_pct": -16.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00151",
@@ -101,7 +107,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00168",
@@ -127,7 +135,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 25.3,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00175",
@@ -153,7 +163,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00241",
@@ -179,7 +191,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00327",
@@ -205,7 +219,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00470",
@@ -231,7 +247,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00590",
@@ -257,7 +275,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 33.5,
     "target_pct": 23.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00666",
@@ -283,7 +303,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00700",
@@ -309,7 +331,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00780",
@@ -335,7 +359,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00799",
@@ -361,7 +387,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 32.4,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00806",
@@ -387,7 +415,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00815",
@@ -413,7 +443,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00894",
@@ -439,7 +471,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -12.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00901",
@@ -465,7 +499,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00917",
@@ -491,7 +527,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "00981",
@@ -517,7 +555,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -8.4,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01044",
@@ -543,7 +583,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 27.9,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01208",
@@ -569,7 +611,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 36.5,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01211",
@@ -595,7 +639,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01276",
@@ -621,7 +667,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01318",
@@ -647,7 +695,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01364",
@@ -673,7 +723,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 34.4,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01368",
@@ -699,7 +751,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 32.9,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01377",
@@ -725,7 +779,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01425",
@@ -751,7 +807,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 31.8,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01478",
@@ -777,7 +835,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01513",
@@ -803,7 +863,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 9.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01709",
@@ -829,7 +891,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01767",
@@ -855,7 +919,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -19.9,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01768",
@@ -881,7 +947,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01772",
@@ -907,7 +975,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01773",
@@ -933,7 +1003,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01787",
@@ -959,7 +1031,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 15.3,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01789",
@@ -985,7 +1059,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 32.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01811",
@@ -1011,7 +1087,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 29.7,
     "target_pct": 22.8,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01830",
@@ -1037,7 +1115,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01882",
@@ -1063,7 +1143,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 29.1,
     "target_pct": 33.4,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01908",
@@ -1089,7 +1171,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01913",
@@ -1115,7 +1199,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 31.8,
     "target_pct": 26.3,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01972",
@@ -1141,7 +1227,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 21.6,
     "target_pct": -11.8,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01989",
@@ -1167,7 +1255,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "01999",
@@ -1193,7 +1283,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02020",
@@ -1219,7 +1311,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 30.9,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02025",
@@ -1245,7 +1339,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 24.1,
     "target_pct": -40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02038",
@@ -1271,7 +1367,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -21.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02039",
@@ -1297,7 +1395,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -4.5,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02050",
@@ -1323,7 +1423,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02076",
@@ -1349,7 +1451,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 37.6,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02097",
@@ -1375,7 +1479,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02145",
@@ -1401,7 +1507,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02156",
@@ -1427,7 +1535,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 27.9,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02157",
@@ -1453,7 +1563,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02259",
@@ -1479,7 +1591,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 28.3,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02290",
@@ -1505,7 +1619,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02313",
@@ -1531,7 +1647,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02331",
@@ -1557,7 +1675,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02367",
@@ -1583,7 +1703,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02373",
@@ -1609,7 +1731,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 39.4,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02386",
@@ -1635,7 +1759,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -3.9,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02436",
@@ -1661,7 +1787,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -38.8,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02475",
@@ -1687,7 +1815,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02476",
@@ -1713,7 +1843,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02490",
@@ -1739,7 +1871,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 28.2,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02517",
@@ -1765,7 +1899,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02589",
@@ -1791,7 +1927,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02610",
@@ -1817,7 +1955,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02635",
@@ -1843,7 +1983,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02655",
@@ -1869,7 +2011,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02663",
@@ -1895,7 +2039,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -23.5,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02666",
@@ -1921,7 +2067,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 22.0,
     "target_pct": 34.4,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02669",
@@ -1947,7 +2095,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 29.1,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02688",
@@ -1973,7 +2123,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 27.7,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02691",
@@ -1999,7 +2151,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 21.3,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02723",
@@ -2025,7 +2179,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02768",
@@ -2051,7 +2207,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 12.9,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "02788",
@@ -2077,7 +2235,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 36.4,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "02885",
@@ -2103,7 +2263,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03200",
@@ -2129,7 +2291,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03277",
@@ -2155,7 +2319,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03296",
@@ -2181,7 +2347,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03311",
@@ -2207,7 +2375,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 31.1,
     "target_pct": 32.7,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03316",
@@ -2233,7 +2403,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 21.8,
     "target_pct": 30.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03355",
@@ -2259,7 +2431,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03396",
@@ -2285,7 +2459,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -9.5,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03636",
@@ -2311,7 +2487,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03677",
@@ -2337,7 +2515,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03678",
@@ -2363,7 +2543,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -8.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03750",
@@ -2389,7 +2571,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03880",
@@ -2415,7 +2599,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03908",
@@ -2441,7 +2627,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 34.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "03918",
@@ -2467,7 +2655,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "03986",
@@ -2493,7 +2683,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06030",
@@ -2519,7 +2711,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 24.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06049",
@@ -2545,7 +2739,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 22.4,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06110",
@@ -2571,7 +2767,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06168",
@@ -2597,7 +2795,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06181",
@@ -2623,7 +2823,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06658",
@@ -2649,7 +2851,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06690",
@@ -2675,7 +2879,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 29.3,
     "target_pct": 23.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06693",
@@ -2701,7 +2907,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 27.8,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06715",
@@ -2727,7 +2935,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06809",
@@ -2753,7 +2963,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06829",
@@ -2779,7 +2991,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -21.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06831",
@@ -2805,7 +3019,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06862",
@@ -2831,7 +3047,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "06936",
@@ -2857,7 +3075,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 28.1,
     "target_pct": 17.4,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06951",
@@ -2883,7 +3103,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "06980",
@@ -2909,7 +3131,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 25.5,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "07618",
@@ -2935,7 +3159,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 8.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "08162",
@@ -2961,7 +3187,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09696",
@@ -2987,7 +3215,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09698",
@@ -3013,7 +3243,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09699",
@@ -3039,7 +3271,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 28.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "09890",
@@ -3065,7 +3299,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09899",
@@ -3091,7 +3327,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 32.1,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "09973",
@@ -3117,7 +3355,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 37.3,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09979",
@@ -3143,7 +3383,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 34.8,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09980",
@@ -3169,7 +3411,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "09981",
@@ -3195,7 +3439,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 20.0,
     "target_pct": 10.0,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "09985",
@@ -3221,7 +3467,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 26.3,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "09999",
@@ -3247,7 +3495,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 29.5,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   },
   {
     "target": "00700",
@@ -3273,7 +3523,9 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": -40.0,
-    "design_ok": true
+    "design_ok": true,
+    "tradable": true,
+    "cohort": "A_tradable"
   },
   {
     "target": "01810",
@@ -3299,6 +3551,8 @@
     "catalyst": "无明确催化剂——规则由财报指标触发，不依赖事件。触发时点即为财报披露后。",
     "stop_pct": 35.0,
     "target_pct": 20.7,
-    "design_ok": false
+    "design_ok": false,
+    "tradable": false,
+    "cohort": "B_nontradable"
   }
 ]
