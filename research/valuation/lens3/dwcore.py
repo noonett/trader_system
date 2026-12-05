@@ -243,26 +243,33 @@ def build_roe_panel() -> pd.DataFrame:
         if len(recs) < 2:
             continue
         rds = sorted(recs)
+        # 识别财年结束月：不能假设一定是 12 月。
+        # 实测 2,216 只里约 349 只（15.8%）财年不在 12 月结束，
+        # 例如 3 月财年的公司（3,9）组合，3 月报告才是年报。
+        mon_cnt = {}
+        for d in rds:
+            mon_cnt[d.month] = mon_cnt.get(d.month, 0) + 1
+        fy_month = max(mon_cnt, key=lambda m: (mon_cnt[m], m == 12))
         for i, rd in enumerate(rds):
             cur = recs[rd]
             eps, bps = cur.get("eps"), cur.get("bps")
             if eps is None or bps is None or bps == 0:
                 continue
-            if rd.month == 12:
-                eps_ttm = eps
+            if rd.month == fy_month:
+                eps_ttm = eps                       # 年报，直接是全年
             else:
-                fy_prev = prev_h1 = None
+                fy_prev = prev_same = None
                 for j in range(i - 1, -1, -1):
                     d = rds[j]
-                    if d.month == 12 and fy_prev is None:
+                    if d.month == fy_month and fy_prev is None:
                         fy_prev = recs[d].get("eps")
                     if (d.month == rd.month and d.year == rd.year - 1
-                            and prev_h1 is None):
-                        prev_h1 = recs[d].get("eps")
-                    if fy_prev is not None and prev_h1 is not None:
+                            and prev_same is None):
+                        prev_same = recs[d].get("eps")
+                    if fy_prev is not None and prev_same is not None:
                         break
-                eps_ttm = (eps * 2 if (fy_prev is None or prev_h1 is None)
-                           else eps + fy_prev - prev_h1)
+                eps_ttm = (eps * 2 if (fy_prev is None or prev_same is None)
+                           else eps + fy_prev - prev_same)
             roe = eps_ttm / bps * 100
             if not np.isfinite(roe) or abs(roe) > 500:
                 continue
