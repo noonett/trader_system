@@ -61,14 +61,24 @@ class Metric:
 
 @dataclasses.dataclass
 class View:
-    """L3：一个可被事后打分的方向判断。"""
+    """L3：一个可被事后打分的方向判断。
+
+    除了方向，还必须记录「为什么」和「什么会证明我错」——
+    没有这两项，账本只能记对错，不能积累经验。
+    """
 
     target: str
     direction: Literal["up", "down", "flat"]
     magnitude_pct: float        # 预期幅度（绝对值的百分数）
     horizon_days: int
-    basis: str                  # 依据（必须引用 L2 指标名）
+    basis: str                  # 一句话触发依据（引用 L2 指标名）
     confidence: float           # 0-1 自评置信度
+    # —— 以下为可选的完整记录
+    thesis: str = ""            # 完整推理：为什么是这个方向
+    instrument: str = ""        # 用什么表达（正股/权证代码/期权）
+    instrument_params: str = ""  # 行权价、换股比率、IV、有效杠杆
+    invalidation: str = ""      # 什么情况下这个判断作废
+    conflict: str = ""          # 与既有规则/观点的冲突说明
     created: str = dataclasses.field(
         default_factory=lambda: dt.date.today().isoformat())
     view_id: str = dataclasses.field(default_factory=lambda: uuid.uuid4().hex[:12])

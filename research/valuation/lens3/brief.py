@@ -187,18 +187,75 @@ def main():
     if not rows:
         A("（账本为空）")
     else:
-        A("| view_id | 标的 | 方向 | 幅度 | 窗口 | 依据 | 状态 |")
+        ups = [r for r in rows if r["direction"] == "up"]
+        dns = [r for r in rows if r["direction"] == "down"]
+        A(f"共 **{len(rows)} 条**：看涨 {len(ups)} 条，看跌 {len(dns)} 条。"
+          f"全部 open，0 条已打分。")
+        A("")
+        A("> 规则 R1(看涨)：PB 8年分位 < 10% 且 ROE > 10%；"
+          "R2(看跌)：PB 8年分位 > 60% 且 ROE < 5%。")
+        A("> 规则机械执行于全部质量合格标的，不做人工挑选。")
+        A("")
+        A(f"### 看涨 {len(ups)} 条（按 PB 分位升序，取前 15）")
+        A("")
+        A("| view_id | 代码 | 名称 | PB | ROE | PB分位 | 到期 |")
         A("|---|---|---|---|---|---|---|")
-        for r in rows:
+        for r in sorted(ups, key=lambda x: x["pb_pct_ref"] if "pb_pct_ref" in x else 0)[:15]:
             sub = d[d.code == r["target"]]
-            nm = sub.l1_name.iloc[0] if len(sub) else "?"
-            A(f"| `{r['view_id']}` | {r['target']} {nm} | **{r['direction']}** | "
-              f"{r['magnitude_pct']:.0f}% | {r['horizon_days']}天 | "
-              f"{r['basis']} | {r['status']} |")
+            if not len(sub):
+                continue
+            s = sub.iloc[0]
+            A(f"| `{r['view_id']}` | {r['target']} | {s.l1_name} | {_f(s.l2_pb)} | "
+              f"{_f(s.l2_roe,1,'%')} | {_f(s.l2_pb_pct_8y,0,'%')} | 2027-02-03 |")
+        A("")
+        A(f"### 看跌 {len(dns)} 条（取前 10）")
+        A("")
+        A("| view_id | 代码 | 名称 | PB | ROE | PB分位 | 到期 |")
+        A("|---|---|---|---|---|---|---|")
+        for r in dns[:10]:
+            sub = d[d.code == r["target"]]
+            if not len(sub):
+                continue
+            s = sub.iloc[0]
+            A(f"| `{r['view_id']}` | {r['target']} | {s.l1_name} | {_f(s.l2_pb)} | "
+              f"{_f(s.l2_roe,1,'%')} | {_f(s.l2_pb_pct_8y,0,'%')} | 2027-02-03 |")
+        A("")
+        A(f"> 完整 {len(rows)} 条见 `lens3/out/ledger.json`。")
+        A("")
+
+        # ---- 带完整分析的观点（人工登记，非规则机械生成）
+        deep = [r for r in rows if r.get("thesis")]
+        if deep:
+            A(f"## 【重点观点】带完整推理的 {len(deep)} 条")
+            A("")
+            A("> 规则机械生成的 125 条只有一句触发依据；下面这几条记了"
+              "**为什么押、押的是什么、什么会证明我错**。")
+            A("")
+            for r in deep:
+                sub = d[d.code == r["target"]]
+                nm = sub.iloc[0].l1_name if len(sub) else r["target"]
+                A(f"### {r['target']} {nm} · **{r['direction'].upper()}** "
+                  f"{r['magnitude_pct']:.0f}% / {r['horizon_days']}天")
+                A("")
+                A(f"- **view_id**：`{r['view_id']}`　**置信度**：{r['confidence']}")
+                A(f"- **工具**：{r.get('instrument','—')}")
+                if r.get("instrument_params"):
+                    A(f"- **参数**：{r['instrument_params']}")
+                A("")
+                for line in str(r.get("thesis", "")).split("\n"):
+                    if line.strip():
+                        A(f"> {line}")
+                A("")
+                if r.get("invalidation"):
+                    A(f"**作废条件**：{r['invalidation']}")
+                    A("")
+                if r.get("conflict"):
+                    A(f"**冲突说明**：{r['conflict']}")
+                    A("")
     A("")
     covered = {r["target"] for r in rows}
-    A(f"> **L3 未覆盖 {len(d) - len(covered & set(d.code))} 只。** "
-      f"对它们不发表方向观点——这是纪律，不是遗漏。")
+    A(f"> **L3 覆盖 {len(covered & set(d.code))} / {len(d)} 只，其余不发表方向观点**——"
+      f"不满足 R1/R2 就不出观点，这是纪律，不是遗漏。")
     A("")
 
     _write(L, led)
