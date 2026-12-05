@@ -82,13 +82,19 @@ def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:
             ts = res.get("timestamp")
             q = res["indicators"]["quote"][0]
             close = q.get("close")
+            adj = None
+            try:
+                adj = res["indicators"]["adjclose"][0]["adjclose"]
+            except Exception:  # noqa: BLE001
+                adj = None
             if not ts or not close:
                 continue
             df = pd.DataFrame({
                 "date": pd.to_datetime(ts, unit="s").tz_localize("UTC")
                         .tz_convert("Asia/Hong_Kong").date,
                 "px": close,
-            }).dropna()
+                "adj": adj if adj is not None else close,
+            }).dropna(subset=["px"])
             if len(df) < MIN_BARS:
                 return "short", None
             return "ok", df
