@@ -137,7 +137,7 @@ def parse(csv_text: str, day: str) -> pd.DataFrame:
                 klass, name = head, ""
             klass = klass.strip()
             name = name.strip()
-            m = re.search(r"CLOSING PRICE\s+\w+\s+([\d.,]+)", s)
+            m = re.search(r"CLOSING PRICE\s+\S*\s*([\d.,]+)", s)
             und_close = _num(m.group(1)) if m else np.nan
             continue
         if s.startswith('"ALL CONTRACTS'):
@@ -231,8 +231,9 @@ def load(days: list | None = None) -> pd.DataFrame:
     files = sorted(f for f in os.listdir(OUT) if f.endswith(".csv"))
     if not files:
         return pd.DataFrame(columns=COLS)
-    fs = [pd.read_csv(os.path.join(OUT, f), dtype={"stock": str,
-                                                   "klass": str})
+    fs = [pd.read_csv(os.path.join(OUT, f),
+                      dtype={"stock": str, "klass": str, "date": str,
+                             "expiry": str, "cp": str})
           for f in files]
     return pd.concat(fs, ignore_index=True)
 
