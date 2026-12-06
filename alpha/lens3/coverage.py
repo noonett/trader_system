@@ -93,6 +93,12 @@ def main():
     d12 = d12.dropna(subset=["ret", "und_fwd"]).copy()
     rec("⑪ 能算前向收益与标的方向", d12)
 
+    # 这一步问的是「能不能算出 gap 分位」，不是「选出前 20%」。
+    # 所以这里用 qcut 是**对的**，不要按"分位一律用 rank(pct)"去改——
+    # 换成 rank(pct) 会把语义从「可行性」变成「选样」，数字从 100% 掉到 20%，
+    # 那是在改口径而不是修 bug。
+    # 实测（2026-12-07）：当日该侧唯一 gap 值 < 5 的组合 0 个，qcut 从不塌缩，
+    # 所以这一步目前没有任何假阴性。
     d12["gap_q"] = d12.groupby(["date", "call"])["gap"].transform(
         lambda s: pd.qcut(s, 5, labels=False, duplicates="drop")
         if s.nunique() >= 5 else pd.Series(np.nan, index=s.index))

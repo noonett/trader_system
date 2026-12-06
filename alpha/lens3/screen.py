@@ -202,8 +202,11 @@ def main():
             render(hit, 20, "【认沽 · 符合 v5 三层规则】")
         if hit_c is not None and len(hit_c):
             render(hit_c, 10, "【认购 · 符合两层规则（弱，仅供参考）】")
-        n_d = int((puts.d_bs.abs() <= 0.30).sum())
-        n_s = int(((puts.d_bs.abs() <= 0.30)
+        # 漏斗只作解释，筛选已经由 sample.select 做完。
+        # delta 门槛从 RULES 读，避免这里再硬编码一个 0.30 跟规则走散。
+        _dm = sample.RULES["put_v5"]["abs_delta_max"]
+        n_d = int((puts.d_bs.abs() <= _dm).sum())
+        n_s = int(((puts.d_bs.abs() <= _dm)
                    & (puts.iv_skew < puts.skew_med)).sum())
         print()
         print(f"[每日] {day.date()}")
