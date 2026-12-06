@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const [, , inFile, outFile] = process.argv;
+const raw = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+const v = raw.result ? raw.result.value : (raw.value ?? raw);
+const o = typeof v === 'string' ? JSON.parse(v) : v;
+console.log('callOI', o.callOI, 'putOI', o.putOI, 'nrows', o.nrows);
+fs.mkdirSync(path.dirname(outFile), { recursive: true });
+fs.writeFileSync(outFile, o.csv.endsWith('\n') ? o.csv : o.csv + '\n');
+console.log('wrote', outFile, fs.statSync(outFile).size, 'bytes');

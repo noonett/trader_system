@@ -1,0 +1,10 @@
+import json,pandas as pd,re
+df=pd.DataFrame(json.load(open("research/data/hk/warrants_hk_semis.json")))
+s=df[(df.u=="0981")&(df.typ=="認購")].sort_values("strike")
+pd.set_option("display.width",220)
+print("中芯 认购 全部：")
+print(s[["code","name","strike","last","egearing","iv","premium","exp","itm"]].to_string(index=False))
+print()
+s2=df[(df.u=="0981")&(df.typ=="認沽")].sort_values("strike")
+print("中芯 认沽 全部：")
+print(s2[["code","name","strike","last","egearing","iv","premium","exp","itm"]].to_string(index=False))
