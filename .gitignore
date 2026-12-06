@@ -37,11 +37,11 @@ notify.yaml
 # Barchart session profile (Playwright persistent profile, local only)
 webui/.pw-bc/
 
-# �鵵����ʱ������⣩
+# 归档与临时（不入库）
 attic/
 webui/.pw-bc/
 
 
-# ���ݻ������м������ؽ�������⣩
+# 数据缓存与中间产物（不入库，可重建）
 data/
 
