@@ -1,0 +1,27 @@
+# 行尾规则
+#
+# 背景：本仓库 core.autocrlf=true，检出时会把 LF 转成 CRLF。
+# 对 .sh 是致命的 —— bash 会把 \r 带进变量值：
+#   TRADER="${SIGMA_TRADER:-default}"  得到 "default\r"
+#   随后 mkdir "$TRADER_ROOT/..." 建出带回车符的目录名，
+#   路径判断全部失效，而且报错信息里 \r 不可见，极难排查。
+# 另外 Windows 上 Python 的 Path.write_text() 也会把 \n 写成 \r\n，
+# 用脚本改 .sh 时同样会引入 CRLF。
+#
+# 所以这几类文件强制 LF 进出，不受 autocrlf 影响。
+
+*.sh        text eol=lf
+*.bash      text eol=lf
+Makefile    text eol=lf
+*.mk        text eol=lf
+
+# Python 容忍 CRLF，但统一 LF 能让 diff 干净
+*.py        text eol=lf
+
+# 二进制/数据文件不做行尾转换
+*.png       binary
+*.jpg       binary
+*.pdf       binary
+*.xlsx      binary
+*.zip       binary
+*.pkl       binary
