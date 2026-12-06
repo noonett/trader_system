@@ -137,10 +137,14 @@ def main():
     print("四、结论")
     print("=" * 104)
     if e:
-        print(f"  BS delta 口径下，完整规则：R={e['R']:.2f} [{e['lo']:.2f}]  "
+        print(f"  BS delta 口径下，两层规则（gap + delta）："
+              f"R={e['R']:.2f} [{e['lo']:.2f}]  "
               f"{e['nf']} 标的、{e['bets']} 下注")
-        print(f"  港交所 delta 口径：R=2.67 [2.15]  22 标的、69 下注")
-        print(f"\n  {'两种口径结论一致，v4 规则成立' if e['lo'] > 1.5 else '两种口径差异大，需谨慎'}")
+        print(f"  港交所 delta 口径同口径对照：R=2.67 [2.15]  22 标的、69 下注")
+        print(f"  （港交所 delta 与 BS 相关仅 0.62，故 screen 采用 BS 口径）")
+        print(f"\n  {'两种口径结论一致' if e['lo'] > 1.5 else '两种口径差异大，需谨慎'}")
+        print(f"  注：此为两层规则（v4）。v5 再加 IV 偏斜后为 R=2.85 [2.19]，"
+              f"见 verify_v5.py")
 
 
 if __name__ == "__main__":
