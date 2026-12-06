@@ -1,4 +1,4 @@
-﻿# 港股股票期权数据 —— 免费且未被封的那条路
+﻿# 港股股票期权数据 —— 另一条路
 
 **日期**：2026-12-06
 **复现**：`python -m alpha.lens3.options fetch|backfill|load`
@@ -8,10 +8,10 @@
 ## 一、为什么有这个东西
 
 窝轮数据走港交所 DWRC 的月度 zip（`eng/dwrc/download/DW2026MM.zip`）。
-**2026-12-06 起该路径全部 403**，主页 200、DW 页面和下载全 403，
+**2026-12-06 曾误判为「该路径全部 403」**，实际是 `paper.health()` 探测了旧的 URL 形态（`DW2026MM.zip`）；
 浏览器 UA / Referer / 会话 Cookie 四种组合都试过。
 
-但港交所的**统计报告路径没被封**：
+正确的下载链接是 `NN.zip`。另一条路是港交所的**统计报告路径**：
 
 ```
 https://www.hkex.com.hk/eng/stat/dmstat/dayrpt/dqeYYMMDD.zip
@@ -67,7 +67,7 @@ https://www.hkex.com.hk/eng/stat/dmstat/dayrpt/dqeYYMMDD.zip
 |---|---|---|
 | 标的数 | 305 | **166** |
 | 定价方 | 发行商（有利益冲突） | **交易所撮合** |
-| 数据现状 | **DWRC 已 403** | **免费可下** |
+| 数据现状 | **可用**（`NN.zip`）| **可用** |
 | 每合约 IV | 需自己反解 | **交易所直接给** |
 | 盘口 | 无 | 需行情商（两者都要） |
 | 合约乘数 | 小，门槛低 | 一手 = 正股手数，门槛高 |

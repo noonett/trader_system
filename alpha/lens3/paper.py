@@ -238,37 +238,58 @@ def report() -> dict:
 
 
 def health() -> bool:
-    """港交所可达性检查。2026-12-06 发现 DWRC 路径返回 403 而主页 200。"""
+    """港交所可达性检查。
+
+    2026-12-07 修正：此前这里探测的是 `dwcore.BASE + "DW202612.zip"` ——
+    既用了**旧的 URL 形态**（`DW2026MM.zip`），又把月份**写死**成 202612。
+    港交所现在的下载链接是 `NN.zip`（`12.zip`、`11.zip`…），旧形态返回 403
+    （IIS 对目录内不存在的文件返回 403 而非 404），于是这个检查报告「被阻塞」，
+    后来所有文档都跟着写了「DWRC 已 403，无法更新」。
+
+    实际 `dwcore.ensure_zip()` 一直用的是正确形态 `{month:02d}.zip`，
+    从来没有下载失败过；本地 12.zip 与远端字节数完全一致。
+
+    教训：**健康检查必须检查真正在用的那条路径**，不能凭印象另写一个。
+    检查器的假阳性比没有检查器更糟 —— 它会让人相信一个不存在的故障。
+    """
     import urllib.error
     import urllib.request
+    from datetime import datetime
+
     ua = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
           "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+    month = datetime.now().month
     print("=" * 84)
     print("港交所可达性")
     print("=" * 84)
+    # 与 ensure_zip 用完全相同的 URL 构造，避免检查器与实际逻辑分叉
     checks = [
         ("主页", "https://www.hkex.com.hk/"),
-        ("DW 页面", "https://www.hkex.com.hk/eng/dwrc/dw.htm"),
-        ("DW 下载", dwcore.BASE + "DW202612.zip"),
+        ("DW 下载页", f"{dwcore.BASE}dnfile.asp"),
+        (f"DW {month:02d}.zip", f"{dwcore.BASE}{month:02d}.zip"),
     ]
     ok_all = True
     for name, url in checks:
         try:
             r = urllib.request.urlopen(
-                urllib.request.Request(url, headers={"User-Agent": ua}),
+                urllib.request.Request(
+                    url, headers={"User-Agent": ua,
+                                  "Referer": f"{dwcore.BASE}dnfile.asp"}),
                 timeout=20)
-            print(f"  {name:10s} {r.status}")
+            size = r.headers.get("Content-Length") or "?"
+            print(f"  {name:12s} {r.status}  {size} 字节")
         except urllib.error.HTTPError as e:
-            print(f"  {name:10s} HTTP {e.code}"
-                  + ("   ← 阻塞" if e.code == 403 else ""))
-            if e.code == 403:
-                ok_all = False
+            hint = "   ← 403 通常是文件不存在（IIS 行为），先核对 URL 形态" \
+                if e.code == 403 else ""
+            print(f"  {name:12s} HTTP {e.code}{hint}")
+            ok_all = False
         except Exception as e:                       # noqa: BLE001
-            print(f"  {name:10s} {type(e).__name__}")
+            print(f"  {name:12s} {type(e).__name__}")
             ok_all = False
     if not ok_all:
-        print("\n  DWRC 被阻塞时，下个月的月度更新会失败。")
-        print("  对策：换出口 IP / 加代理 / 用已有归档，或改用付费历史数据。")
+        print("\n  下载失败时：先用 dnfile.asp 确认当前的链接形态，")
+        print("  不要假设「被封」—— 2026-12-06 就曾把 URL 变更误判成封禁。")
+        print("  兜底：用本地已有归档，或改用付费历史数据。")
     return ok_all
 
 

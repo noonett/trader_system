@@ -1,4 +1,4 @@
-﻿# lens3 —— 港股权证定价偏离分析
+# lens3 —— 港股权证定价偏离分析
 
 **复现**：所有结论都可从 `python -m alpha.lens3.xxx` 重算
 
@@ -14,7 +14,7 @@
 | [docs/robustness.md](docs/robustness.md) | **R=2.56 可信吗**——五组稳健性检验，收益高度依赖市场下跌 |
 | [docs/execution_cost.md](docs/execution_cost.md) | **扣掉真实成本还剩多少**——15% 价差下 R 仍 1.97 |
 | [docs/capacity.md](docs/capacity.md) | **能吃多大资金**——稳态约 800 万港币 |
-| [docs/options_data.md](docs/options_data.md) | 股票期权的数据从哪来（窝轮 DWRC 已 403 时的替代通道）|
+| [docs/options_data.md](docs/options_data.md) | 股票期权的数据从哪来（另一条独立通道）|
 | [docs/options_gap.md](docs/options_gap.md) | 同一套规则跑在期权上——只有两层可移植 |
 
 **一句话结论**：两层规则（delta + gap）在窝轮和期权上终点都是 ~2.4，
