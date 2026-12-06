@@ -348,14 +348,21 @@ def build_forward(d: pd.DataFrame, horizon: int = 20,
 
     不要求第 t+H 天正好成交——那样会丢掉 52% 的观测（幸存者偏差的主要来源）。
 
-    require_full=True（默认）时，**丢弃窗口被数据末尾截断的观测**。
-    这是必须的：数据最后 H 天里，起始日的窗口只有 1~H-1 天，
-    实测这类样本的中位收益是 +20.9%，而完整窗口中位是 −2.8%，
-    混在一起会把长周期的结果严重带偏（曾导致 H=60 的 R 从 2.60 虚高到 1.19 的错乱）。
+    **窗口被数据末尾截断（t+H 超出日历）的观测，永远不算收益。**
+    这一点在 2026-12-07 修正过：此前 require_full=False 会拿「离末尾最近的
+    那天」当出场价，于是 1~19 天的短窗口收益被冒充 20 日收益。
+    实测完整窗口中位 −28.86%、截断窗口中位 −31.43%，
+    而生产面板 36% 的行属于截断样本——任何在它上面算的统计都会被带偏。
+    （本函数注释里早就记着同类事故：H=60 时 R 曾从 2.60 虚高到 1.19。）
+
+    require_full 现在只控制**截断观测是否出现在返回结果里**：
+        True（默认）  不返回截断行 —— 研究口径，调用方拿到的都有 ret
+        False         返回截断行，但 vwap_fwd / fwd_gap / ret 全为 NaN
+                      —— 生产口径要保留最新日期，收益却绝不能掺假
 
     返回的 DataFrame 额外带两列：
         vwap_fwd  出场价
-        fwd_gap   实际出场相对 t 的交易日偏移（<= horizon）
+        fwd_gap   实际出场相对 t 的交易日偏移（== horizon，或 NaN）
     """
     cal = sorted(d.date.unique())
     pos = {x: i for i, x in enumerate(cal)}
@@ -370,8 +377,14 @@ def build_forward(d: pd.DataFrame, horizon: int = 20,
     ca, da = d.code.values, d.di.values
     for i in range(len(d)):
         c, t = ca[i], da[i]
-        # 窗口被数据末尾截断的直接丢弃（默认行为）
-        if require_full and t + horizon > max_di:
+        # 窗口被数据末尾截断的观测：**永远不算收益**。
+        #
+        # 2026-12-07 修正。此前 require_full=False 会拿「离末尾最近的那天」
+        # 当作出场价，于是 1~19 天的短窗口收益被当成 20 日收益混进面板。
+        # 实测：完整窗口中位 −28.86%，截断窗口中位 −31.43%，
+        # 且生产面板 36% 的行是截断样本 —— 任何在它上面算的统计都被带偏。
+        # （本函数 docstring 早就写了这个坑：H=60 时 R 曾从 2.60 虚高到 1.19。）
+        if t + horizon > max_di:
             continue
         dis, pxs = groups[c]
         lo = np.searchsorted(dis, t + 1, side="left")
