@@ -1,7 +1,26 @@
-# lens3 —— 港股权证定价偏离分析
+﻿# lens3 —— 港股权证定价偏离分析
 
-**规则**：[docs/rules.md](docs/rules.md)（唯一版本；v1~v5 已移入 `_explore/rules_history/`）
-**复现**：所有结论都可从 `python -m alpha.lens3.studies ...` 重算
+**复现**：所有结论都可从 `python -m alpha.lens3.xxx` 重算
+
+---
+
+## 文档索引
+
+六份文档，按「先看哪个」排序：
+
+| 文档 | 回答什么问题 |
+|---|---|
+| **[docs/rules.md](docs/rules.md)** | **规则是什么、每层贡献多少、哪些已证伪**（唯一规则版本）|
+| [docs/robustness.md](docs/robustness.md) | **R=2.56 可信吗**——五组稳健性检验，收益高度依赖市场下跌 |
+| [docs/execution_cost.md](docs/execution_cost.md) | **扣掉真实成本还剩多少**——15% 价差下 R 仍 1.97 |
+| [docs/capacity.md](docs/capacity.md) | **能吃多大资金**——稳态约 800 万港币 |
+| [docs/options_data.md](docs/options_data.md) | 股票期权的数据从哪来（窝轮 DWRC 已 403 时的替代通道）|
+| [docs/options_gap.md](docs/options_gap.md) | 同一套规则跑在期权上——只有两层可移植 |
+
+**一句话结论**：两层规则（delta + gap）在窝轮和期权上终点都是 ~2.4，
+第三层（IV 偏斜）只在窝轮有效（+0.19 vs −0.14），那是发行商定价行为。
+成本吃掉 26% 里的 3%，容量约 800 万，但收益高度依赖市场下跌
+（下跌块 +37.8% / 上涨块 +9.2%）。
 
 ---
 
@@ -106,7 +125,7 @@ python -m alpha.lens3.studies winner         # 标的画像与样本外持续性
 
 | 目录 | 内容 |
 |---|---|
-| `docs/` | `rules.md`（唯一规则文档） |
+| `docs/` | 六份文档，见上方索引 |
 | `_explore/superseded/` | 15 个被 `studies.py` 取代的研究脚本 |
 | `_explore/rules_history/` | rules_v1~v5 及旧研究文档（口径已过时，仅留档） |
 | `_explore/` 其他 | 更早的探索脚本与历史简报 |
