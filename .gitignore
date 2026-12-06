@@ -1,4 +1,4 @@
-# Python
+ï»¿# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -37,11 +37,11 @@ notify.yaml
 # Barchart session profile (Playwright persistent profile, local only)
 webui/.pw-bc/
 
-# ¹éµµÓëÁÙÊ±£¨²»Èë¿â£©
+# ï¿½éµµï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â£©
 attic/
 webui/.pw-bc/
 
 
-# Êý¾Ý»º´æÓëÖÐ¼ä²úÎï£¨¿ÉÖØ½¨£¬²»Èë¿â£©
+# ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½ï£¨ï¿½ï¿½ï¿½Ø½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â£©
 data/
 
