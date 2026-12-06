@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """dwcore —— 港股权证研究的唯一数据与定价层。
 
 存在理由（代码 review 结论）：
@@ -147,6 +147,16 @@ def parse_month(month: int) -> pd.DataFrame | None:
               "out_pct", "issue_size", "delta", "iv_hkex", "high", "low",
               "close", "volume", "turnover", "strike", "ratio"):
         d[c] = pd.to_numeric(d[c], errors="coerce")
+
+    # 港交所把发行商的「卖出」方向存成负数 —— 符号表示流向，价格也跟着带负号。
+    # 实测原始行：11090  125000  0.3586  -175000  -0.3700
+    #   发行商买入 125,000 @ 0.3586  → 投资者卖出拿到 0.3586（买价/bid）
+    #   发行商卖出 175,000 @ 0.3700  → 投资者买入付出 0.3700（卖价/ask）
+    # 不取绝对值的话 sell_px 全是负数，会被当成脏字段丢弃，
+    # 从而误以为「拿不到盘口」——实际上这是**真实成交价**，是全项目唯一的执行成本证据。
+    d["sell_n"] = d["sell_n"].abs()
+    d["sell_px"] = d["sell_px"].abs()
+
     d["date"] = pd.to_datetime(d["date"], errors="coerce")
     d["maturity"] = pd.to_datetime(d["maturity"], errors="coerce")
     d["code"] = d.code.astype(str).str.zfill(5)
