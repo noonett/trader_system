@@ -1,0 +1,5 @@
+# DSH bundle patch：把本插件插进 profile 的配置树。
+# 宿主半区 = lib/index.js（Cordis 插件，注册 /alpha-dash 路由与注入行）。
+- insert:
+    - id: dsh-alpha-dashboard
+      name: dsh-alpha-dashboard

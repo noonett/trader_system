@@ -1,0 +1,25 @@
+{
+  "name": "dsh-alpha-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "α 引擎贵金属看板：把 research/analysis/precious_metals_dashboard.md 变成可实时刷新的看板 + 事件流（DSH Web GUI 插件）",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib",
+    "public",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "keywords": ["dsh", "dsh-plugin", "dashboard", "precious-metals", "alpha"],
+  "license": "MIT"
+}

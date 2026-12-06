@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>α 贵金属看板</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8b93e'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%2317130a'%3E%CE%B1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/alpha-dash/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">α</span>
+      <div class="brand-text">
+        <div class="title">贵金属看板 <span class="muted">黄金 / 白银</span></div>
+        <div class="sub" id="asof">正在读取看板…</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="conn" id="conn"><i></i><span>连接中</span></span>
+      <button class="btn" id="refresh" title="重新抓取行情与快讯">刷新</button>
+      <button class="btn ghost" id="copy-row" title="按 §1 表头生成一行 markdown（只复制，不写入文件）">复制今日行</button>
+      <button class="btn ghost" id="copy-path" title="复制看板文件路径">文件路径</button>
+      <button class="btn ghost close" id="close" title="关闭（Esc）">×</button>
+    </div>
+  </header>
+
+  <div class="healthbar" id="health"></div>
+  <main class="grid">
+    <section class="main">
+      <div class="hero" id="hero"></div>
+      <div class="strip" id="strip"></div>
+
+      <div class="two">
+        <section class="card">
+          <div class="card-h"><h2>四灯</h2><span class="hint" id="lights-score"></span></div>
+          <div id="lights"></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>关键位</h2><span class="hint">距现价 · 贴线 ≤0.5%</span></div>
+          <div id="levels"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-h"><h2>每日快照</h2><span class="hint">§1 · 追加式，历史行不改</span></div>
+        <div class="table-wrap"><table id="snapshot"></table></div>
+      </section>
+
+      <div class="two">
+        <section class="card">
+          <div class="card-h"><h2>COT 持仓</h2><span class="hint" id="cot-week"></span></div>
+          <div id="cot"></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>宏观驱动</h2><span class="hint">§2.4</span></div>
+          <div id="macro" class="scroll"></div>
+        </section>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-h"><h2>待验证问题</h2><span class="hint" id="q-count"></span></div>
+        <div id="questions"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>最新判断</h2><span class="hint">§5.1 · 先写后验</span></div>
+        <div id="ledger"></div>
+      </section>
+
+      <section class="card stream">
+        <div class="card-h">
+          <h2>事件流 <i class="live-dot" id="live-dot"></i></h2>
+          <span class="hint" id="stream-count"></span>
+        </div>
+        <div class="filters" id="filters"></div>
+        <div class="stream-list" id="stream"></div>
+        <button class="newpill" id="newpill" hidden>↓ 有新事件</button>
+      </section>
+
+    </aside>
+  </main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="/alpha-dash/app.js"></script>
+</body>
+</html>
