@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """lens3.fin_cache —— 可续跑的港股财务采集器。
 
 为什么单独一个模块：

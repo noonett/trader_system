@@ -1,4 +1,4 @@
-﻿import { chromium } from 'playwright';
+import { chromium } from 'playwright';
 import fs from 'node:fs';
 const ctx = await chromium.launchPersistentContext('.pw-bc', { channel:'msedge', headless:true, locale:'en-US', userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', viewport:{width:1440,height:900} });
 const page = await ctx.newPage();

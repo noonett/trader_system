@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """lens3.klines —— 港股历史日线采集（Yahoo Finance，可续跑）。
 
 腾讯 web.ifzq 已对本站返回 WAF 501，eastmoney push2 限流，故改用 Yahoo。
