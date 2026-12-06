@@ -54,8 +54,12 @@ MAX_FLOAT_PCT = 0.05      # 假设最多持有街货量的 5%
 
 def limits(part: float = PARTICIPATION,
            max_float: float = MAX_FLOAT_PCT) -> pd.DataFrame:
-    """给每个 (code, date) 算单张权证的港币仓位上限。"""
-    pan = dwcore.build_panel()
+    """给每个 (code, date) 算单张权证的港币仓位上限。
+
+    用统一面板的 with_raw=True（而不是再单独 dwcore.build_panel 一次再 merge）：
+    这些字段本来就在面板里，多一条路径就多一次分叉机会。
+    """
+    pan, _ = sample.panel(h=H, need_forward=True, with_raw=True)
     d = pan[(pan.vwap > 0) & (pan.outstanding > 0)].copy()
     d["cap_entry"] = d.sell_n.fillna(0) * d.sell_px.fillna(0) * part
     d["cap_exit"] = d.buy_n.fillna(0) * d.buy_px.fillna(0) * part
@@ -74,8 +78,7 @@ def cmd_report(args):
     print()
 
     lim = limits(args.part, args.max_float)
-    w, cal = sample.panel(h=H)
-    w["price"] = w["vwap"]
+    w, cal = sample.panel(h=H, need_forward=True, with_raw=True)
     sub = sample.select(w, args.rule)
     m = sub.merge(lim, on=["code", "date"], how="left")
     print(f"  {args.rule} 选中 {len(m):,} 行，"

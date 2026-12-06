@@ -11,7 +11,7 @@
     数据    ensure_zip / parse_month / build_panel
     标的    underlying_vols / load_underlying_vols
     财报    build_roe_panel（PIT 对齐）
-    派生    prepare / build_forward / load_panel
+    派生    prepare / build_forward / attach_skew / attach_meta
 
 三条第一性原理（写在这里，防止后来的模块再次偏离）：
     ① 价格只用 VWAP = 成交额 ÷ 成交量。Closing Price 是报价不是成交价。
@@ -435,49 +435,6 @@ def attach_skew(d: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def load_panel(day=None, with_roe: bool = False) -> tuple:
-    """一步拿到「某日全部可分析权证」。
-
-    返回 (DataFrame, 数据日)。with_roe=True 时附带 PIT ROE/PB/PE 与 IV 偏斜。
-
-    注意：day 可以是 None、字符串或 Timestamp，但**返回的一定是 Timestamp**。
-    以前只把 day 用于过滤而没归一化，调用方写 day.date() 就会炸
-    （AttributeError: 'str' object has no attribute 'date'）。
-    """
-    p = build_panel()
-    day = p.date.max() if day is None else pd.Timestamp(day)
-    d = p[p.date == day].copy()
-    d = prepare(d)
-    d = d[d.iv.notna()].copy()
-    if not len(d):
-        return d, day
-    d["otm"] = np.where(d.call, (d.strike / d.S - 1) * 100,
-                        (1 - d.strike / d.S) * 100)
-    if with_roe:
-        roe = build_roe_panel()
-        if len(roe):
-            r = roe[roe.avail <= pd.Timestamp(day)]
-            r = r.sort_values("avail").drop_duplicates("code", keep="last")
-            d["roe"] = d.underlying.map(dict(zip(r.code, r.roe)))
-            sub = d[d.roe.notna()]
-            if len(sub) and sub.roe.nunique() >= 5:
-                d.loc[sub.index, "roe_q"] = pd.qcut(
-                    sub.roe, 5, labels=False, duplicates="drop")
-        # PB = 股价 / 每股净资产（日频：股价每天变，BPS 半年变一次）
-        # 为什么要 PB 而不是 ROE：PB>=2.5 的规则有 22 个标的、96 个独立下注，
-        # 剔掉腾讯和阿里后 R 仍为 1.13；而 ROE 版本只有 12 个标的且腾讯占 30%。
-        fin = build_fin_panel()
-        if len(fin):
-            f = fin[fin.avail <= pd.Timestamp(day)]
-            f = f.sort_values("avail").drop_duplicates("code", keep="last")
-            d["bps"] = d.underlying.map(dict(zip(f.code, f.bps)))
-            d["eps_ttm"] = d.underlying.map(dict(zip(f.code, f.eps_ttm)))
-            d["pb"] = np.where(d.bps > 0, d.S / d.bps, np.nan)
-            d["pe"] = np.where(d.eps_ttm > 0, d.S / d.eps_ttm, np.nan)
-            d["ep"] = np.where(d.eps_ttm.notna(), d.eps_ttm / d.S, np.nan)
-    # IV 偏斜（第三层信号）：认沽 IV 中位 − 认购 IV 中位，只看 |价外|≤10%
-    d = attach_skew(d)
-    return d, day
 
 
 def build_fin_panel() -> pd.DataFrame:

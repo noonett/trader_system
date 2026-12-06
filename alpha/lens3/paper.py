@@ -69,18 +69,24 @@ def _read(path: str, cols: list) -> pd.DataFrame:
 
 
 def _full():
-    """完整日期范围的面板（**不要求前向收益完整**）。
+    """完整日期范围的面板（不要求前向收益完整），返回 (DataFrame, 日期列表)。
 
-    注意：不能用 sample.panel()。那个面板要求前向收益完整，
-    因此排除了最后 H 天——恰好是要记录的那些日子。
-    记录要用最新数据日，结算要用完整日历，两者都必须基于这里。
+    重构说明（2026-12-07）
+    ---------------------
+    这里原来自建一套面板逻辑（dwcore.prepare + attach_skew），和
+    sample.panel() 是**两条独立路径**，列和过滤都可能分叉。
+
+    现在已经统一到 sample.panel(need_forward=False)：
+        · 保留最后 h 天（记录要用最新数据日，结算要用完整日历）
+        · ret 为 NaN（这些日子还没有前向收益）
+        · with_raw=True 带上发行商成交价/量，结算时算真实出场价要用
+
+    仍返回日期**列表**（不是字典），因为调用方按 dates[-1] / set(dates) /
+    enumerate(dates) 用；字典是给 st.evaluate 的，两者需求不同。
     """
-    d = dwcore.prepare(dwcore.build_panel())
-    d = d[d.iv.notna() & d.d_bs.notna()].copy()
-    d["otm"] = np.where(d.call, (d.strike / d.S - 1) * 100,
-                        (1 - d.strike / d.S) * 100)
-    d = dwcore.attach_skew(d)
-    return d, sorted(d.date.unique())
+    d, cal = sample.panel(h=H, need_forward=False, with_fin=False,
+                          with_raw=True)
+    return d, sorted(cal)
 
 
 # ---------------------------------------------------------------- 记录

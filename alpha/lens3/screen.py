@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """screen —— 港股权证筛选的唯一入口。
 
 规则来源：docs/rules.md（经 32 变量 × 2 品种 = 64 次检验 + 六项验证，2026-12-06 重构后重算）
@@ -122,11 +122,17 @@ def main():
     ap.add_argument("--top", type=int, default=20)
     args = ap.parse_args()
 
-    d, day = dwcore.load_panel(args.date, with_roe=True)
+    # 面板统一走 sample.panel（need_forward=False 保留最新一天）。
+    # 之前这里调 dwcore.load_panel()，是第四条独立面板路径；
+    # 那条路和 sample.panel 的列与过滤都可能分叉（实测研究面板
+    # 因为要求前向收益完整会剔掉最后 20 天，直接拿它算「今日候选」是错的）。
+    full, _cal = sample.panel(h=20, need_forward=False,
+                              with_fin=True, with_raw=True)
+    day = full.date.max() if args.date is None else pd.Timestamp(args.date)
+    d = full[full.date == day].copy()
     if not len(d):
-        print("无数据")
+        print(f"无数据（面板最新 {pd.Timestamp(full.date.max()).date()}）")
         return
-    d = dwcore.attach_meta(d)
     # 当日展示用 |价外|<=25%（比回测宇宙的 40% 更严，为了可执行性）。
     # 这个收紧会造成系统偏差，已在 docs/coverage.md 记录。
     d = d[d.otm.abs() <= 25].copy()

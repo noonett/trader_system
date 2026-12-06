@@ -3,8 +3,7 @@
 
 重构前，样本构建散在四处，过滤顺序各不相同：
 
-    dwcore.load_panel()      按单日取，加财务、加偏斜
-    sweep_full.build()       |delta| 0.15~0.85 + |价外|≤40% + gap 分位非空
+        sweep_full.build()       |delta| 0.15~0.85 + |价外|≤40% + gap 分位非空
     winner_profile.build()   sweep_full 再补 skew（还漏过，静默退化成两层）
     horizon_test.base()      prepare + skew + 动量 + 区制，不设 delta 上下限
 
@@ -36,23 +35,53 @@ from . import bs
 from . import dwcore
 from . import stats as st
 
-CACHE_VER = "v2"          # 改口径时递增，自动失效旧缓存
+CACHE_VER = "v5"          # 改口径时递增，自动失效旧缓存
 
 
 # ---------------------------------------------------------------- 面板
 
-def panel(h: int = 20, require_full: bool = True,
-          with_fin: bool = True, refresh: bool = False) -> tuple:
-    """建面板。返回 (DataFrame, 日历字典)。
+def panel(h: int = 20, need_forward: bool = True,
+          with_fin: bool = True, with_raw: bool = False,
+          refresh: bool = False,
+          require_full: bool | None = None) -> tuple:
+    """建面板 —— 全项目唯一的面板入口。返回 (DataFrame, 日历字典)。
+
+    为什么必须只有一个入口
+    ---------------------
+    重构前有四条路径，各自的列和过滤都不一样：
+
+        dwcore.build_panel + prepare        原始层
+            paper._full()                       生产/记录用，保留尾部但没有 ret
+        sample.panel(h)                     研究用，有 ret 但剔掉尾部 h 天
+
+    后果是真实的：「最新一天的候选」用 panel(h) 算会得到 h 天前的候选
+    （实测 panel(h=20) 最后一天是 11-06，而数据到 12-04，
+     差整整 20 个交易日），而 screen.py 又在走另一条。
+
+    现在只留这一个函数，用开关表达差异：
+
+        need_forward=True   研究用。要求前向收益完整，剔掉最后 h 天。
+        need_forward=False  生产用。保留全部日期，ret 为 NaN。
+
+        with_fin=True       加 PIT 财务（pb/pe/ep/roe_simple/慢变量）
+        with_raw=True       加发行商原始字段（buy_n/sell_px/outstanding/high/low…）
+                            —— 成本与容量分析需要它们
 
     面板只做「能不能分析」的过滤，不做任何策略选择：
-        vwap > 0 且落在当日高低区间内
+        vwap > 0
         能反解 IV、能算 BS delta
         有标的日线（RV 可算）
-        有前向收益（默认要求完整窗口）
+        need_forward=True 时还要求前向收益完整
     其余条件（delta 上下限、价外幅度、gap 分位）由 RULES 施加。
+
+    兼容：`require_full` 是 `need_forward` 的旧名，传了会覆盖。
     """
-    cache = os.path.join(dwcore.OUT, f"sample_{CACHE_VER}_h{h}.pkl")
+    if require_full is not None:
+        need_forward = require_full
+
+    tag = f"{CACHE_VER}_{'fwd' if need_forward else 'all'}" \
+          f"{'_fin' if with_fin else ''}{'_raw' if with_raw else ''}"
+    cache = os.path.join(dwcore.OUT, f"sample_{tag}_h{h}.pkl")
     if os.path.exists(cache) and not refresh:
         d = pd.read_pickle(cache)
         cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
@@ -70,10 +99,11 @@ def panel(h: int = 20, require_full: bool = True,
     if "iv_skew" not in d.columns:
         raise RuntimeError("attach_skew 没有产出 iv_skew —— 三层规则会静默退化")
 
-    # 前向收益（唯一入口，默认要求完整窗口）
+    # 前向收益（唯一入口）。need_forward=True 时要求完整窗口，否则保留 NaN。
     d = d.sort_values(["code", "date"]).reset_index(drop=True)
-    d["ret"] = dwcore.forward_return(d, h, require_full=require_full)
-    d = d[d.ret.notna()].copy()
+    d["ret"] = dwcore.forward_return(d, h, require_full=need_forward)
+    if need_forward:
+        d = d[d.ret.notna()].copy()
 
     # 标的层面的量：动量
     d = d.sort_values(["underlying", "date"])
@@ -87,18 +117,32 @@ def panel(h: int = 20, require_full: bool = True,
     # 区制
     d = _attach_regime(d)
 
+    # 标的参考元数据：名称 + 波动率模型可预测性 R²
+    # 放在面板里而不是让 screen 单独调一次，理由：
+    #   ① 它们是 (underlying) 层面的静态表，和面板同源同生命周期
+    #   ② 研究侧也需要 r2（此前一直在讨论「R² 低时 gap 还准不准」，
+    #      但研究面板里没有这一列，导致这个检验没法做）
+    d = dwcore.attach_meta(d)
+
     # 日期索引
     cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
     d["di"] = d.date.map(cal)
 
-    keep = ["code", "date", "underlying", "call", "strike", "S", "vwap",
-            "volume", "turnover", "dte", "otm", "iv", "d_bs", "rv20",
-            "rv60", "rv120", "gap", "iv_skew", "skew_med", "ret", "di",
-            "mom20", "mom60", "regime"]
+    keep = ["code", "date", "underlying", "name", "call", "strike", "S",
+            "vwap", "volume", "turnover", "dte", "otm", "iv", "d_bs",
+            "rv20", "rv60", "rv120", "vmin", "gap", "iv_skew", "skew_med",
+            "ret", "di", "mom20", "mom60", "regime", "r2"]
     if with_fin:
         keep += [c for c in ("pb", "pe", "ep", "bps", "eps_ttm",
-                             "roe_simple", "net_margin", "gross_margin",
-                             "ocf_sales", "yoy") if c in d.columns]
+                             "roe", "roe_simple", "net_margin",
+                             "gross_margin", "ocf_sales", "yoy")
+                 if c in d.columns]
+    if with_raw:
+        # 成本与容量分析需要：发行商双边成交价/量、街货量、日内高低
+        keep += [c for c in ("buy_n", "buy_px", "sell_n", "sell_px",
+                             "outstanding", "issue_size", "high", "low",
+                             "close", "ratio", "delta", "iv_hkex")
+                 if c in d.columns]
     d = d[[c for c in keep if c in d.columns]].copy()
     d.to_pickle(cache)
     return d, cal
