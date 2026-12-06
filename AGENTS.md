@@ -24,11 +24,20 @@
 
 ### 仓库卫生纪律（2026-12-07 起）
 
-**每次合入 master 后，必须跑 `make clean` 清理本地，不留任何债务。**
+**每次合入 master 后，必须清理本地，不留任何债务。**
 
-不是「顺手清一下」，是**合入流程的一部分**：commit → push → `make clean` → 验证通过才算完。
+不是「顺手清一下」，是**合入流程的一部分**：commit → push → 清理 → 验证通过才算完。
 
-`make clean` 做四件事（`tools/repo_clean.py`）：
+```bash
+python tools/repo_clean.py            # 正式执行（推荐，任何环境都能跑）
+python tools/repo_clean.py --dry-run  # 只看会删什么
+make clean                            # 等价别名，需要本机装了 make
+```
+
+> 注意：开发机是 Windows 且**未安装 make**，所以请以 `python tools/repo_clean.py` 为准。
+> Makefile 里的 `clean` 目标只是给有 make 的环境用的别名。
+
+`tools/repo_clean.py` 做四件事：
 
 1. 拒绝在脏工作区执行（先提交，再清理）
 2. 删掉代码已不再引用的 `.pkl` 缓存
@@ -40,12 +49,13 @@
 | 规则 | 原因 |
 |---|---|
 | 只删能重建、且不含独有信息的东西 | 唯一脚本/唯一数据/登录态/无法重新获取的，一律不删 |
-| 删前确认代码真的不读它，**包括代码里拼出来的路径** | `f"sample_{CACHE_VER}_h{h}.pkl"` 字面搜不到，曾差点删掉 1.3 GB 活缓存 |
+| 删前确认代码真的不读它，**包括代码里拼出来的路径** | `f"sample_{CACHE_VER}_h{h}.pkl"` 字面搜不到，曾差点删掉 1.5 GB 活缓存 |
 | 删后必须跑管线 | 引用分析可能错，跑一遍才知道 |
 
 **永不删除清单**（`tools/repo_clean.py` 里的 `NEVER_DELETE`，每条带理由）：
 `data/lens3/hkex_dw`（DWRC 已 403，无法重建）、`data/lens3/opt`（12 个月期权日报，端点有被封风险）、
-`data/lens3/kline_cache`、`finance` 缓存、`webui/.pw-bc`（含登录态）、`attic/`、`.scratch/`、`traders/`。
+`data/lens3/kline_cache`、`fin_cache`、`fin_hist`、`webui/.pw-bc`（含登录态）、
+`attic/`、`.scratch/`、`traders/`。
 
 ## 系统架构
 
