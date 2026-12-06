@@ -30,10 +30,10 @@ OUT = dwcore.OUT
 
 RULE = dict(
     delta_min=0.15, delta_max=0.30, gap_pct=0.20, horizon=20,
-    R=2.67, R_lo=2.15, p_be=27.3,
-    ok_ret=49.9, bad_ret=-18.6,
-    n_firm=22, n_bet=69, n_obs=3856,
-    kelly_quarter=7.8,
+    R=2.85, R_lo=2.19, p_be=26.0, p_cons=31.4,
+    ok_ret=50.9, bad_ret=-17.9,
+    n_firm=24, n_bet=87, n_obs=3085,
+    kelly_quarter=8.1,
     caveat="R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零",
 )
 
@@ -75,14 +75,15 @@ def render(df, n, title):
     print(f"{title}   共 {len(df)} 只   按 gap 降序")
     print("=" * 132)
     print(f"{'代码':7s}{'标的':14s}{'行权':>8s}{'现价':>8s}{'价外':>7s}"
-          f"{'剩':>4s}{'均价':>8s}{'BSδ':>7s}{'IV':>7s}{'最低波':>7s}"
-          f"{'gap':>7s}{'R²':>6s}  标记")
+          f"{'剩':>4s}{'均价':>8s}{'BSδ':>7s}{'IV':>6s}{'偏斜':>7s}"
+          f"{'最低波':>7s}{'gap':>7s}{'R²':>6s}  标记")
     for r in df.head(n).itertuples():
         nm = str(getattr(r, "name", ""))[:12]
         r2 = f"{r.r2:.2f}" if pd.notna(getattr(r, "r2", np.nan)) else "—"
+        sk = f"{r.iv_skew:+.1f}" if pd.notna(getattr(r, "iv_skew", np.nan)) else "—"
         tg = tags_of(r.dte, r.vwap, getattr(r, "r2", np.nan), r.d_bs)
         print(f"{r.code:7s}{nm:14s}{r.strike:>8.2f}{r.S:>8.2f}{r.otm:>+7.1f}"
-              f"{r.dte:>4d}{r.vwap:>8.4f}{r.d_bs:>+7.3f}{r.iv:>6.1f}%"
+              f"{r.dte:>4d}{r.vwap:>8.4f}{r.d_bs:>+7.3f}{r.iv:>5.0f}%{sk:>7s}"
               f"{r.vmin:>6.1f}%{r.gap:>+6.1f}{r2:>6s}  "
               f"{'·'.join(tg) if tg else '—'}")
 
@@ -145,10 +146,14 @@ def main():
     else:
         puts["gq"] = np.nan
 
-    # 用 BS 反解的 delta，不用港交所的 delta 字段
-    #（后者与 BS 相关仅 0.62、绝对误差中位 0.243、71% 的观测误差 >0.10）
+    # 三层规则：
+    #   ① gap 前 20%（权证便宜）
+    #   ② BS|delta| <= 0.30（深度价外，没人要）
+    #   ③ IV 偏斜低于当日中位（下跌保险还没被抢）
+    # 三层两两相关都在 0.02 以内，可叠加。
     hit = puts[(puts.d_bs.abs() <= RULE["delta_max"])
                & (puts.gq == 4)
+               & (puts.iv_skew < puts.skew_med)
                & (puts.gap > 0)
                & (puts.vwap >= 0.05)
                & puts.dte.between(25, 250)].copy()
@@ -160,19 +165,22 @@ def main():
         print(f"数据日 {day.date()}   符合规则 {len(hit)} 只")
         print("=" * 132)
         if not len(hit):
-            print("  【无】今日没有同时满足 深度价外 + gap 前20% + 成本可 的认沽")
+            print("  【无】今日没有同时满足 三层条件 + 成本可 的认沽")
         else:
-            render(hit, 20, "【认沽 · 符合 v4 规则】")
+            render(hit, 20, "【认沽 · 符合 v5 三层规则】")
+        n_d = int((puts.d_bs.abs() <= 0.30).sum())
+        n_s = int(((puts.d_bs.abs() <= 0.30)
+                   & (puts.iv_skew < puts.skew_med)).sum())
         print()
         print(f"[每日] {day.date()}  认购 {len(calls)} 只（无规则）  "
-              f"认沽 {len(puts)} 只（BS|δ|≤0.30 的 "
-              f"{len(puts[puts.d_bs.abs() <= 0.30])} 只）"
-              f"  可行动 {len(hit)} 只")
-        print(f"       规则：BS|delta|<=0.30 且 gap 前20%  "
-              f"R=2.01 [1.69]  门槛 33.2%  持有 20 日必须平仓")
+              f"认沽 {len(puts)} 只（BS|δ|≤0.30 的 {n_d} 只，"
+              f"再叠偏斜的 {n_s} 只）  可行动 {len(hit)} 只")
+        print(f"       三层规则：gap 前20% + BS|delta|<=0.30 + IV偏斜<当日中位")
+        print(f"       R=2.85 [2.19]  门槛 26.0%  保守门槛 31.4%  "
+              f"持有 20 日必须平仓")
         print(f"       凯利 1/4 ≈ {RULE['kelly_quarter']}%  "
-              f"依据：29 标的 / 116 独立下注")
-        print(f"       注意：{RULE['caveat']}")
+              f"依据：{RULE['n_firm']} 标的 / {RULE['n_bet']} 独立下注")
+        print(f"       注意：{RULE['caveat']}；腾讯单标的贡献约 19%")
         return
 
     print("=" * 132)

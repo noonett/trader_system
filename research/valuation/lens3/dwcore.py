@@ -380,10 +380,47 @@ def forward_return(d: pd.DataFrame, horizon: int = 20) -> pd.Series:
     return pd.Series(s.values, index=d.index)
 
 
+def attach_skew(d: pd.DataFrame) -> pd.DataFrame:
+    """给每张权证附上其标的当日的 IV 偏斜与横截面排序。
+
+    IV 偏斜 = 认沽 IV 中位 − 认购 IV 中位，两者都只用 |价外| ≤ 10% 的权证。
+    为什么限制价内外：IV 随价内外单调变化（偏斜曲线），
+    不控制的话「认沽 IV 高」可能只是因为它更价外，而不是市场更担心下跌。
+
+    为什么用当日横截面中位作阈值而不是全样本中位：
+        全样本中位含前视偏差（实盘时你不知道未来）。
+        实测两种口径差 6%（3.04 → 2.85）。
+
+    实测（认沽 + gap 前20% + BS|delta|<=0.30 的池内）：
+        偏斜最低 25%  R=4.03 [2.59]
+        偏斜最高 25%  R=1.18 [0.90]
+    偏斜与 BS delta 相关 +0.014、与 gap 相关 −0.183，近乎正交。
+    """
+    if "iv_skew" in d.columns:
+        return d
+    near = d.otm.abs() <= 10
+    d["_ic"] = np.where(d.call & near, d.iv, np.nan)
+    d["_ip"] = np.where((~d.call) & near, d.iv, np.nan)
+    agg = d.groupby(["underlying", "date"], observed=True).agg(
+        iv_call=("_ic", "median"), iv_put=("_ip", "median")).reset_index()
+    agg["iv_skew"] = agg.iv_put - agg.iv_call
+    d = d.merge(agg[["underlying", "date", "iv_skew", "iv_call", "iv_put"]],
+                on=["underlying", "date"], how="left")
+    # 当日横截面中位（认沽侧，因为规则只做认沽）
+    d["skew_med"] = np.nan
+    for _, idx in d.groupby("date").groups.items():
+        s = d.loc[idx]
+        p = s[~s.call].iv_skew.dropna()
+        if len(p) >= 3:
+            d.loc[idx, "skew_med"] = p.median()
+    d.drop(columns=["_ic", "_ip"], inplace=True)
+    return d
+
+
 def load_panel(day=None, with_roe: bool = False) -> tuple:
     """一步拿到「某日全部可分析权证」。
 
-    返回 (DataFrame, 数据日)。with_roe=True 时附带 PIT ROE 与分位。
+    返回 (DataFrame, 数据日)。with_roe=True 时附带 PIT ROE/PB/PE 与 IV 偏斜。
     """
     p = build_panel()
     if day is None:
@@ -417,6 +454,8 @@ def load_panel(day=None, with_roe: bool = False) -> tuple:
             d["pb"] = np.where(d.bps > 0, d.S / d.bps, np.nan)
             d["pe"] = np.where(d.eps_ttm > 0, d.S / d.eps_ttm, np.nan)
             d["ep"] = np.where(d.eps_ttm.notna(), d.eps_ttm / d.S, np.nan)
+    # IV 偏斜（第三层信号）：认沽 IV 中位 − 认购 IV 中位，只看 |价外|≤10%
+    d = attach_skew(d)
     return d, day
 
 
