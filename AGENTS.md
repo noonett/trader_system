@@ -53,13 +53,24 @@
 │       └── profile/                    ← 交易员画像 + 阶段进度 + 偏误记录
 │
 ├── atas-plugin/SigmaBridge/            ← ATAS C# 桥接指标（成交事件 → HTTP POST 到 sigma-relay）
-├── tools/sigma-relay/                  ← Python 本地中继服务（聚合 fills → 生成 trade draft → git commit）
+├── tools/                              ← 工具
+│   ├── sigma-relay/                    ← Python 本地中继服务（聚合 fills → 生成 trade draft → git commit）
+│   └── dsh-alpha-dashboard/            ← α 看板
 ├── scripts/                            ← 共享：违规扫描、周报/月报、kpi_alert、对账
 ├── knowledge/                          ← 共享：知识库（glossary / risk_rules / meta-rule）
 ├── research/                           ← 共享：Plan/Design 调研与设计交付
-├── webui/                              ← WebUI Agent 应用（开发中）
-└── archive/                            ← 历史归档
+│   ├── valuation/lens3/                ← 港股权证研究（尚未迁至 tools/，见下）
+│   └── analysis/  data/  papers/  notes/
+└── webui/                              ← WebUI Agent 应用（开发中）
 ```
+
+> **已知的目录错位**：`research/valuation/lens3/` 实际上是一个每日运行的工具
+> （数据管道 + 筛选器 + 定时任务），按定义应放在 `tools/lens3/`。
+> 它之所以还在 `research/` 下，是因为从 2026-12-05 的估值研究生长出来之后没搬。
+> 搬迁会同时移动约 9,000 个数据文件，计划在独立一次提交里做，不与其他改动混合。
+>
+> **未声明但存在的目录**：`graphify-out/`（代码图产物）、`_sec/`（SEC 财报原文）、
+> `tmp_cat_analysis/`（临时实验，可删）。这三个不在设计里，后续清理。
 
 > 详见 [research/design_webui_multitrader_2026.md](research/design_webui_multitrader_2026.md) 多交易员目录设计。
 

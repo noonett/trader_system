@@ -49,11 +49,17 @@ IC_BY_REGIME = {
 
 
 def warrant_universe() -> set:
-    p = os.path.join(OUT, "panel_v2.pkl")
-    if not os.path.exists(p):
+    """有权证的标的集合。
+
+    以前读 panel_v2.pkl（已废弃的 dw2.py 的产物）。
+    现在统一走 dwcore.build_panel()，不再依赖任何已归档模块的中间文件。
+    """
+    try:
+        from . import dwcore
+        d = dwcore.build_panel()
+        return set(d.underlying.unique())
+    except Exception:  # noqa: BLE001
         return set()
-    d = pd.read_pickle(p)
-    return set(d.underlying.unique())
 
 
 def vol_series(codes: set, tag: str) -> pd.Series:
@@ -117,7 +123,8 @@ def stable_regime(s: pd.Series, lo: float, hi: float, smooth: int = 5,
 def main():
     wu = warrant_universe()
     if not wu:
-        print("缺少 panel_v2.pkl，先运行 python -m lens3.dw2")
+        print("读不到权证面板，先运行 python -m lens3.dwcore "
+              "（或检查 out/panel_core.pkl 是否可生成）")
         return None
 
     sw = vol_series(wu, "warrant")          # 权证标的池 —— 信号真正作用的池子
