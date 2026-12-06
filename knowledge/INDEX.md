@@ -1,6 +1,6 @@
 # 知识库索引
 
-> 最后更新：2026-06-09（新增 `alpha/` α 引擎知识子库：§A 框架方法论 / 数据 SOP / 品种 playbook）
+> 最后更新：2026-12-02（新增 `telegram_sources_2026.md`：Telegram 信息源台账 + 防骗反面证据）
 
 ## 元规则
 
@@ -13,6 +13,7 @@
 - [risk_rules.md](risk_rules.md) — 风控规则（仓位、止损、危险信号、不做清单）
 - [clinical_self_check.md](clinical_self_check.md) — **Phase 2 Design 伴生交付（v0，2026-05-06）**：N=1 临床安全自检模板（PHQ-9 + GAD-7 + 5 项投机交易行为自查 + DSM-5 9 项 + 5 项简化禁忌症 + 中国大陆心理援助资源最小指针）；不 lockout、用户自决重测；状态性风险防御保留。
 - [order_flow_bottom_scalp.md](order_flow_bottom_scalp.md) — **CME 黄金短线**：盘口吸收型「抄底」子型（子型 B）可检验清单；与 `traders/default/daily/` 盘前 if-then 互链（2026-05-11 起）。
+- [telegram_sources_2026.md](telegram_sources_2026.md) — **Telegram 信息源台账（2026-12-02 实测）**：**38 个 handle 逐个抓 `t.me` 公开页**（16 bot / 8 频道 / 11 个人号 / 1 群 / 2 用户名不存在）；仅 `@financenewsdaily`（60,087）与 `@Bloomberg`（184,786，带平台官方 ✔）两个频道达标；**11 条反面证据（克隆 / 抢注 / 同名非频道）**（含 `@business` 明码挂 Fragment 待售、`@zerohedge` 频道名自带 `[FAKE]`）；第三方目录实测 8.5 倍误差；含 5 分钟复核 SOP + α/σ 适配判断。**易变台账，按季度复核。**
 
 ## α 引擎知识子库（alpha/）
 
@@ -157,5 +158,6 @@
 | **2026-05-08**      | **根说明改名**：元规则节增加 [AGENTS.md](../AGENTS.md) 链接（原 `CLAUDE.md` → Cursor 惯例文件名）。                                                                                                                                                                                                                                                                                                                                                                                              |
 | **2026-05-08 (晚)** | **ATAS 实时捕获落地**：(1) 顶层综合文档新增 [design_atas_realtime_capture_2026.md](../research/design_atas_realtime_capture_2026.md) v0.2（D6 升级路径——CME 期货 ATAS 实时捕获）；(2) design_proposal D6 加 CME sleeve 补充说明；(3) AGENTS.md 项目文件结构增加 `atas-plugin/SigmaBridge/` + `tools/sigma-relay/`。 |
 | **2026-06-09**      | **新增 α 引擎知识子库 `alpha/`**：把分散在各 comprehensive 报告与 README 中的 §A 框架上下文沉淀为高内聚低耦合三件套——`framework_A_commodity.md`（方法论/理论锚/报告骨架/四灯）、`data_sources_sop.md`（数据台账/刷新 SOP/已知陷阱）、`instrument_playbook.md`（金银 vs 生猪国内四维适配）+ `alpha/INDEX.md` 子入口；`research/analysis/README.md` 回链。**稳定方法论与易变快照分离**。 |
+| **2026-12-02**      | **新增 [telegram_sources_2026.md](telegram_sources_2026.md) 信息源台账**：按 `meta-rule.md` 分级（平台读数=S，取舍判断=U）逐个实测 **38 个** `t.me` handle。结论：频道仅 `@financenewsdaily`（60,087）/ `@Bloomberg`（184,786，官方 ✔）达标，公开交易群无可用项；采集到 **11 条「同名非频道」反面证据**（`@business` 简介原文挂 Fragment 待售、`@zerohedge` 频道名自带 `[FAKE]`、`@tier1alpha` 仅 2 订阅、`@FT`/`@wsj` 用户名不存在）；发现第三方目录 `@xbso1` **8.5 倍误差**（目录 1.1M vs 实测 128,639），确立「目录只用于发现、数字必须回 t.me 重取」原则；含 5 分钟复核 SOP 与 α/σ 适配判断（σ 视角：秒级快讯是情绪刺激源，纪律成型前不加）。 |
 
 
