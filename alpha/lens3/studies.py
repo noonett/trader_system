@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """研究接口 —— 所有历史「研究脚本」合并成一个。
 
 重构前，趋势、周期、加层、赢家画像、区制、分层各自是一个脚本，
@@ -269,6 +269,78 @@ def cmd_winner(args):
             print(f"  最好的 {k:>2d} 天贡献 {dd.head(k).sum() / td * 100:>5.1f}%")
 
 
+def cmd_compare(args):
+    """同一套规则跑在两种工具上 —— 判断哪些结论是通用的、哪些是品种特有的。
+
+    这是本轮重构的核心：窝轮与期权产出同一套 schema（sample.COMMON），
+    所以规则（sample.RULES）和评估（stats.evaluate）完全共用，
+    两边数字可以直接比。差异只可能来自工具本身，不可能来自统计口径。
+    """
+    print("=" * 100)
+    print("窝轮 vs 期权：同一套规则、同一套评估")
+    print("=" * 100)
+    print("  schema 与评估器完全共用；唯一差别是入场价（窝轮 VWAP / 期权结算价）")
+    print()
+
+    res = {}
+    for inst in ("warrant", "option"):
+        try:
+            if inst == "warrant":
+                d, cal = sample.panel(h=args.h)
+            else:
+                d, cal = sample.panel_option(h=args.h)
+        except SystemExit as e:
+            print(f"  {inst}: 跳过（{e}）")
+            continue
+        print(f"  【{inst}】{len(d):,} 条观测，{d.underlying.nunique()} 标的，"
+              f"{d.date.nunique()} 天")
+        for rule in ("put_raw", "put_all", "put_two", "put_v5", "call_v5"):
+            s = sample.select(d, rule)
+            if len(s) < 100:
+                continue
+            m = st.evaluate(s, cal=cal, h=args.h, boot=args.boot)
+            if m:
+                res[(inst, rule)] = m
+        print()
+
+    rules = ("put_raw", "put_all", "put_two", "put_v5", "call_v5")
+    LBL = {"put_raw": "全部认沽（无 delta 限制）", "put_all": "＋BS|delta|≤0.30",
+           "put_two": "＋gap 前20%", "put_v5": "＋IV偏斜<中位（=v5）",
+           "call_v5": "认购两层"}
+    print(f"  {'规则':26s}{'窝轮 R':>9s}{'期权 R':>9s}{'差':>8s}  判定")
+    for r in rules:
+        a, b = res.get(("warrant", r)), res.get(("option", r))
+        if not a or not b:
+            continue
+        dlt = b["R"] - a["R"]
+        if a["lo"] > b["hi"]:
+            v = "窝轮显著更高"
+        elif b["lo"] > a["hi"]:
+            v = "期权显著更高"
+        else:
+            v = "— 区间重叠，无显著差异"
+        print(f"  {LBL[r]:26s}{a['R']:>9.2f}{b['R']:>9.2f}{dlt:>+8.2f}  {v}")
+
+    # 逐层增量在两种工具上的差别
+    print()
+    print("  逐层增量 ΔR：")
+    print(f"  {'层':26s}{'窝轮':>9s}{'期权':>9s}")
+    chain = [("put_raw", "put_all", "＋delta"),
+             ("put_all", "put_two", "＋gap"),
+             ("put_two", "put_v5", "＋偏斜")]
+    for a0, b0, lab in chain:
+        da = (res[("warrant", b0)]["R"] - res[("warrant", a0)]["R"]
+              if ("warrant", a0) in res and ("warrant", b0) in res else np.nan)
+        db = (res[("option", b0)]["R"] - res[("option", a0)]["R"]
+              if ("option", a0) in res and ("option", b0) in res else np.nan)
+        print(f"  {lab:26s}{da:>+9.2f}{db:>+9.2f}")
+
+    print()
+    print("  判读：")
+    print("    某层的增量在两种工具上都为正 → 该层是通用规律；")
+    print("    只在窝轮上为正 → 该层利用的是发行商定价行为，不可移植到交易所产品。")
+
+
 def cmd_screen(args):
     """当日候选（生产用）。"""
     from . import screen
@@ -310,6 +382,11 @@ def main(argv=None):
     p5.add_argument("--h", **common["h"])
     p5.add_argument("--boot", **common["boot"])
     p5.set_defaults(func=cmd_augment)
+
+    p7 = sub.add_parser("compare", help="窝轮 vs 期权：同一套规则")
+    p7.add_argument("--h", **common["h"])
+    p7.add_argument("--boot", **common["boot"])
+    p7.set_defaults(func=cmd_compare)
 
     p6 = sub.add_parser("winner", help="标的画像")
     p6.add_argument("--h", **common["h"])

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """lens3.fin_cache —— 可续跑的港股财务采集器。
 
 为什么单独一个模块：
@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 from . import dwcore
+from . import harvest
 
 import json
 import os
@@ -33,7 +34,8 @@ def _path(code: str) -> str:
 
 
 def has(code: str) -> bool:
-    return os.path.exists(_path(code))
+    """缓存判断委托给 harvest —— 与日线采集共用同一套规则。"""
+    return harvest.has(CACHE, code, ".json", min_size=0)
 
 
 def load(code: str) -> dict | None:
@@ -150,49 +152,35 @@ def stats() -> dict:
             "missing": len(codes) - ok}
 
 
-def _fetch_with_retry(code: str, retries: int = 2) -> dict | None:
-    """带重试。异常一律不当成结果，返回 None 交给上层跳过。"""
-    for k in range(retries + 1):
+def _fetch_status(code: str) -> tuple:
+    """适配 harvest 的 (status, payload) 约定。
+
+    财务接口没有「short / missing」这种确定性失败，只有「拿到」和「出错了」，
+    所以只区分 ok / error，让 harvest 对它重试。
+    """
+    try:
         r = fetch_one(code)
-        if r is not None and not r.get("_error"):
-            return r
-        time.sleep(0.8 * (k + 1))
-    return None
+    except Exception:                                    # noqa: BLE001
+        return harvest.ERROR, None
+    if r is None or r.get("_error"):
+        return harvest.ERROR, None
+    return harvest.OK, r
 
 
 def collect(limit: int | None = None, workers: int = 4) -> None:
-    """并发采集。串行时单只 0.72s + sleep 0.35s ≈ 26 只/分钟；
-    4 线程实测约 3-4 只/秒，全量 2216 只从 85 分钟降到约 12 分钟。"""
+    """并发采集。骨架委托给 harvest —— 与日线采集共用重试与进度逻辑。"""
     if not os.path.exists(UNIV):
         raise SystemExit("缺少 out/universe.csv，先运行：python -m lens3.universe")
-    os.makedirs(CACHE, exist_ok=True)
     u = pd.read_csv(UNIV, dtype={"code": str})
     codes = list(u[u.tradable == True].code.str.zfill(5))  # noqa: E712
     todo = [c for c in codes if not has(c)]
-    if limit:
-        todo = todo[:limit]
-    print(f"可交易 {len(codes)} 只；待采 {len(todo)} 只；并发 {workers}", flush=True)
 
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    ok = err = 0
-    t0 = time.time()
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(_fetch_with_retry, c): c for c in todo}
-        for i, f in enumerate(as_completed(futs), 1):
-            c = futs[f]
-            r = f.result()
-            if r is None:
-                err += 1
-            else:
-                with open(_path(c), "w", encoding="utf-8") as fh:
-                    json.dump(r, fh, ensure_ascii=False)
-                ok += 1
-            if i % 200 == 0:
-                el = time.time() - t0
-                rate = i / el if el else 0
-                print(f"  {i}/{len(todo)} ok={ok} err={err} {rate:.1f}/s "
-                      f"剩余约 {(len(todo)-i)/rate/60 if rate else 0:.0f} 分钟", flush=True)
-    print(f"\n本轮完成 ok={ok} err={err}", flush=True)
+    def _save(code: str, payload) -> None:
+        with open(_path(code), "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False)
+
+    harvest.collect(todo, _fetch_status, _save, CACHE,
+                    workers=workers, limit=limit, label="财务采集")
     print(f"覆盖率：{stats()}", flush=True)
 
 

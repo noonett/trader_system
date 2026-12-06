@@ -1,4 +1,4 @@
-﻿# lens3 —— 港股权证定价偏离分析
+# lens3 —— 港股权证定价偏离分析
 
 **规则**：[docs/rules.md](docs/rules.md)（唯一版本；v1~v5 已移入 `_explore/rules_history/`）
 **复现**：所有结论都可从 `python -m alpha.lens3.studies ...` 重算
@@ -14,17 +14,21 @@
 
 | 模块 | 职责 | 行数 |
 |---|---|---|
-| `dwcore.py` | **数据层**：港交所解析、VWAP、BS、IV 反解、BS delta、PIT 财务 | 457 |
-| `sample.py` | **样本层**：唯一的面板 + 规则掩码 + 业绩常量 `PERF` | 207 |
-| `stats.py` | **统计层**：`day_stats` / `summarize` / `bootstrap` / `bets` / `ic` / `strata` / BH | 207 |
-| `studies.py` | **研究层**：所有历史研究脚本合并成一个 CLI | 273 |
-| `screen.py` | **生产入口**：当日候选 | 231 |
-| `paper.py` | **纸面跟踪**：用真实时间积累样本外证据 | 300 |
+| `dwcore.py` | **数据层**：港交所窝轮解析、VWAP、PIT 财务、前向收益 | 542 |
+| `bs.py` | **BS 数学**：向量化 price / delta / implied_vol，全项目唯一实现 | 131 |
+| `sample.py` | **样本层**：窝轮与期权两套面板，输出同一 schema；规则掩码 + `PERF` | 395 |
+| `stats.py` | **统计层**：`day_stats` / `summarize` / `bootstrap` / `bets` / `ic` / `strata` / BH | 265 |
+| `studies.py` | **研究层**：所有研究合并成一个 CLI，含窝轮 vs 期权对照 | 401 |
+| `screen.py` | **生产入口**：当日候选 | 262 |
+| `paper.py` | **纸面跟踪**：用真实时间积累样本外证据 | 302 |
+| `options.py` | 港交所股票期权每日报告：抓取与解析 | 298 |
+| `options_iv.py` | 期权 IV 口径检查（交易所 IV 能不能用） | 143 |
+| `harvest.py` | **采集骨架**：并发 / 重试 / 确定性失败标记，日线与财务共用 | 131 |
 
 数据生成：`universe.py`（港股标的清单）、`klines.py`、`fin_history.py`、`fin_cache.py`
 区制监控：`regime_monitor.py`　覆盖率审计：`coverage.py`
 
-**共 12 个模块 / 约 2,500 行**（重构前 23 个 / 5,233 行）。
+**共 16 个模块 / 3,734 行**（历史最高 23 个 / 5,233 行，且当时有大量重复实现）。
 
 ---
 

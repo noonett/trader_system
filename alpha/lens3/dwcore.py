@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """dwcore —— 港股权证研究的唯一数据与定价层。
 
 存在理由（代码 review 结论）：
@@ -28,6 +28,8 @@ import zipfile
 
 import numpy as np
 import pandas as pd
+
+from . import bs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,19 +67,13 @@ ROE_LAG_DAYS = 90
 # ---------------------------------------------------------------- 定价
 
 def ncdf(x: float) -> float:
-    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+    """标准正态 CDF —— 委托给 bs 模块的唯一实现。"""
+    return float(bs.ncdf(x))
 
 
 def bs_price(S, K, T, sig, is_call, r=R) -> float:
-    """每股期权价值。"""
-    if T <= 0 or sig <= 0 or S <= 0 or K <= 0:
-        return max(S - K, 0.0) if is_call else max(K - S, 0.0)
-    sq = sig * math.sqrt(T)
-    d1 = (math.log(S / K) + (r + sig * sig / 2.0) * T) / sq
-    d2 = d1 - sq
-    if is_call:
-        return S * ncdf(d1) - K * math.exp(-r * T) * ncdf(d2)
-    return K * math.exp(-r * T) * ncdf(-d2) - S * ncdf(-d1)
+    """每股期权价值。委托给 bs 模块（标量与数组都支持）。"""
+    return bs.bs_price(S, K, T, sig, is_call, r=r)
 
 
 def bs_delta(S, K, T, sig, is_call, r=R):
@@ -86,20 +82,16 @@ def bs_delta(S, K, T, sig, is_call, r=R):
     为什么自己算而不用港交所的 delta 字段：
         683,790 个可比样本里，港交所 delta 与本口径的相关系数仅 0.6245，
         绝对误差中位 0.243，71% 的观测误差 >0.10。
-        按价内外分组看中位偏差不大（价内 −0.617 vs −0.577、价平 −0.441 vs −0.408、
-        价外 −0.262 vs −0.241），说明是大量极端异常值而非系统性偏移。
-        但它足以让基于 delta 的筛选失真，所以用可复现口径。
     """
-    if T <= 0 or sig <= 0 or S <= 0 or K <= 0:
-        return np.nan
-    sq = sig * math.sqrt(T)
-    d1 = (math.log(S / K) + (r + sig * sig / 2.0) * T) / sq
-    return ncdf(d1) if is_call else ncdf(d1) - 1.0
+    return bs.bs_delta(S, K, T, sig, is_call, r=r)
 
 
 def implied_vol(price_per_share, S, K, T, is_call, lo=0.005, hi=4.0,
-                iters=50):
+                iters=60):
     """从每股价格反解 IV。
+
+    委托给 bs 模块。**保留旧的「失败返回 None」约定**——
+    历年脚本里大量调用都写 `if iv is None`，改成 nan 会静默出错。
 
     单调性：认购在 σ→∞ 时趋向 S，认沽趋向 K·e^(−rT)，两者都有限上界且递增，
     因此二分法可用。目标价超出可达区间时返回 None。
@@ -109,18 +101,9 @@ def implied_vol(price_per_share, S, K, T, is_call, lo=0.005, hi=4.0,
     intr = max(S - K, 0.0) if is_call else max(K - S, 0.0)
     if price_per_share < intr - 1e-9:
         return None
-    if bs_price(S, K, T, hi, is_call) < price_per_share:
-        return None
-    a, b = lo, hi
-    if bs_price(S, K, T, a, is_call) >= price_per_share:
-        return a
-    for _ in range(iters):
-        m = 0.5 * (a + b)
-        if bs_price(S, K, T, m, is_call) < price_per_share:
-            a = m
-        else:
-            b = m
-    return 0.5 * (a + b)
+    v = bs.implied_vol(price_per_share, S, K, T, is_call,
+                       lo=lo, hi=hi, iters=iters)
+    return None if (v is None or not np.isfinite(v)) else float(v)
 
 
 # ---------------------------------------------------------------- 港交所数据

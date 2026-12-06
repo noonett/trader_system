@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """lens3.klines —— 港股历史日线采集（Yahoo Finance，可续跑）。
 
 腾讯 web.ifzq 已对本站返回 WAF 501，eastmoney push2 限流，故改用 Yahoo。
@@ -12,6 +12,7 @@ Yahoo 港股代码为 4 位（0700.HK），需从 5 位代码截取后 4 位。
 from __future__ import annotations
 
 from . import dwcore
+from . import harvest
 
 import json
 import os
@@ -43,19 +44,9 @@ def _path(code: str) -> str:
     return os.path.join(CACHE, f"{code}.csv")
 
 
-def _mark(code: str, status: str) -> None:
-    """记录确定性结果（short=新股历史不足 / missing=Yahoo 无此符号），
-    避免每轮都去重试这些注定拿不到的数据。"""
-    with open(os.path.join(CACHE, f"{code}.{status}"), "w") as f:
-        f.write(status)
-
-
 def has(code: str) -> bool:
-    p = _path(code)
-    if os.path.exists(p) and os.path.getsize(p) > 500:
-        return True
-    return (os.path.exists(os.path.join(CACHE, f"{code}.short"))
-            or os.path.exists(os.path.join(CACHE, f"{code}.missing")))
+    """缓存判断委托给 harvest —— 与财务采集共用同一套规则。"""
+    return harvest.has(CACHE, code, ".csv")
 
 
 def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:
@@ -111,59 +102,24 @@ def fetch_one(code: str) -> pd.DataFrame | None:
     return fetch_one_detail(code)[1]
 
 
-def _fetch_with_retry(code: str, retries: int = 2) -> tuple[str, pd.DataFrame | None]:
-    """只对 error 重试；short / missing 是确定性结果，直接返回不再重试。"""
-    st, d = fetch_one_detail(code)
-    for k in range(retries):
-        if st != "error":
-            break
-        time.sleep(0.6 * (k + 1))
-        st, d = fetch_one_detail(code)
-    return st, d
-
-
 def collect(limit: int | None = None, workers: int = 4) -> None:
-    """并发采集。串行单次 1.07s，4 线程可压到约 12 分钟跑完全量。"""
+    """并发采集。骨架委托给 harvest —— 与财务采集共用同一套重试/标记逻辑。"""
     if not os.path.exists(UNIV):
         raise SystemExit("缺少 out/universe.csv，先运行：python -m lens3.universe")
-    os.makedirs(CACHE, exist_ok=True)
     u = pd.read_csv(UNIV, dtype={"code": str})
     codes = list(u[u.tradable == True].code.str.zfill(5))  # noqa: E712
     todo = [c for c in codes if not has(c)]
-    if limit:
-        todo = todo[:limit]
-    print(f"可交易 {len(codes)}；待采 {len(todo)}；并发 {workers}", flush=True)
 
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    ok = fail = skip = 0
-    t0 = time.time()
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = {ex.submit(_fetch_with_retry, c): c for c in todo}
-        for i, f in enumerate(as_completed(futs), 1):
-            c = futs[f]
-            st, df = f.result()
-            if df is not None:
-                df.to_csv(_path(c), index=False, encoding="utf-8-sig")
-                ok += 1
-            elif st in ("short", "missing"):
-                _mark(c, st)          # 确定性结果，写标记避免下轮重复重试
-                skip += 1
-            else:
-                fail += 1
-            if i % 200 == 0:
-                el = time.time() - t0
-                rate = i / el if el else 0
-                print(f"  {i}/{len(todo)} ok={ok} skip={skip} fail={fail} {rate:.1f}/s "
-                      f"剩余约 {(len(todo)-i)/rate/60 if rate else 0:.0f} 分钟", flush=True)
-    print(f"\n完成 ok={ok} skip={skip} fail={fail}", flush=True)
+    def _save(code: str, payload) -> None:
+        payload.to_csv(_path(code), index=False, encoding="utf-8-sig")
+
+    harvest.collect(todo, fetch_one_detail, _save, CACHE,
+                    workers=workers, limit=limit, label="日线采集")
     print(stats(), flush=True)
 
 
 def stats() -> dict:
-    if not os.path.exists(CACHE):
-        return {"cached": 0}
-    files = [f for f in os.listdir(CACHE) if f.endswith(".csv")]
-    return {"cached": len(files)}
+    return harvest.stats(CACHE, ".csv")
 
 
 def main():

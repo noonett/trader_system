@@ -32,6 +32,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from . import bs
 from . import dwcore
 from . import stats as st
 
@@ -170,6 +171,117 @@ def _attach_regime(d: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
+# ---------------------------------------------------------------- 期权面板
+
+# 统一 schema —— 两种工具产出同一套列，规则与评估完全共用。
+# 这是第一性原理重构的核心：不是「窝轮一套、期权一套」，
+# 而是「一个合约表 + 一个规则表 + 一个评估器」。
+COMMON = [
+    "date", "underlying", "call", "strike", "expiry", "dte",
+    "price",          # 入场价：窝轮 = VWAP，期权 = 结算价
+    "iv",             # 自己反解或交易所给，都用百分数
+    "d_bs",           # 自算 BS delta
+    "otm",            # 价外为正
+    "gap",            # min(RV) − IV
+    "ret",            # 前向收益
+    "rv20", "rv60", "rv120",
+    "iv_skew",        # 该标的当日认沽 IV 中位 − 认购 IV 中位（|价外|≤10%）
+    "regime",
+    "instrument",     # "warrant" / "option"
+]
+
+
+def panel_option(h: int = 20, refresh: bool = False) -> tuple:
+    """期权面板，输出与窝轮完全相同的 schema。
+
+    与窝轮的关键差别：
+        · 入场价用**结算价**（交易所每天给，即使没成交也有）
+        · 出场价也用结算价，且**要求第 t+H 个交易日一定存在**
+          （窝轮那边只能取「窗口内最后可观测 VWAP」，
+           因为 52% 的权证在 20 天后没有成交）
+        · IV 优先用交易所口径（已验证与自算相关 0.9554），缺失时自己反解
+        · iv_skew 用同一套定义现算，所以三层规则可以完整地跑在期权上
+    """
+    cache = os.path.join(dwcore.OUT, f"optpanel_{CACHE_VER}_h{h}.pkl")
+    if os.path.exists(cache) and not refresh:
+        d = pd.read_pickle(cache)
+        cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
+        return d, cal
+
+    from . import options as opt
+
+    d = opt.load()
+    if not len(d):
+        raise SystemExit("没有期权数据：python -m alpha.lens3.options backfill")
+    d["date"] = pd.to_datetime(
+        "20" + d.date.astype(str).str[:2] + "-"
+        + d.date.astype(str).str[2:4] + "-" + d.date.astype(str).str[4:])
+    d["expiry"] = pd.to_datetime(d.expiry, format="%d%b%y", errors="coerce")
+    d = d[d.expiry.notna() & d.und_close.notna() & (d.und_close > 0)].copy()
+    d["dte"] = (d.expiry - d.date).dt.days
+    d = d[(d.dte >= 5) & (d.dte <= 400) & (d.settle > 0)].copy()
+    d["call"] = d.cp.str.upper().eq("C")
+    d["stock_code"] = d.stock.astype(str).str.zfill(5)
+    d["tau"] = d.dte / 365.0
+    d["otm"] = np.where(d.call, (d.strike / d.und_close - 1) * 100,
+                        (1 - d.strike / d.und_close) * 100)
+
+    # IV：交易所口径优先（只对有成交的合约报），缺失时自己反解
+    own = bs.implied_vol(d.settle.values, d.und_close.values,
+                         d.strike.values, d.tau.values, d.call.values) * 100
+    d["iv"] = np.where(d.iv > 0, d.iv, own)
+    d = d[d.iv.notna() & (d.iv > 0) & (d.iv < 400)].copy()
+
+    # delta：用最终采用的 IV 自算
+    d["d_bs"] = bs.bs_delta(d.und_close.values, d.strike.values,
+                            d.tau.values, d.iv.values / 100, d.call.values)
+
+    # RV：复用 dwcore.underlying_vols（和窝轮同一份口径）
+    uv = dwcore.underlying_vols()
+    if len(uv):
+        u = uv.rename(columns={"underlying": "stock_code"})
+        u["stock_code"] = u.stock_code.astype(str).str.zfill(5)
+        d = d.merge(u[["stock_code", "date", "rv20", "rv60", "rv120"]],
+                    on=["stock_code", "date"], how="left")
+    for c in ("rv20", "rv60", "rv120"):
+        if c not in d.columns:
+            d[c] = np.nan
+    d["gap"] = d[["rv20", "rv60", "rv120"]].min(axis=1) - d.iv
+
+    # 前向收益：第 t+H 个交易日的结算价（要求存在，不用「最后可观测价」）
+    cal_list = sorted(d.date.unique())
+    pos = {x: i for i, x in enumerate(cal_list)}
+    d["di"] = d.date.map(pos)
+    d["tdate"] = d.di.add(h).map({i: x for i, x in enumerate(cal_list)})
+    fut = d[["stock_code", "expiry", "strike", "cp", "date", "settle"]].rename(
+        columns={"date": "tdate", "settle": "settle_fwd"})
+    d = d.merge(fut, on=["stock_code", "expiry", "strike", "cp", "tdate"],
+                how="left")
+    d = d[d.settle_fwd.notna() & (d.settle_fwd > 0)].copy()
+    d["ret"] = d.settle_fwd / d.settle - 1
+
+    # IV 偏斜：只取 |价外| ≤ 10% 的合约，认沽中位 − 认购中位（与窝轮同定义）
+    near = d[d.otm.abs() <= 10]
+    if len(near):
+        sk = near.groupby(["stock_code", "date"]).apply(
+            lambda g: g[~g.call].iv.median() - g[g.call].iv.median(),
+            include_groups=False).rename("iv_skew").reset_index()
+        d = d.merge(sk, on=["stock_code", "date"], how="left")
+    else:
+        d["iv_skew"] = np.nan
+
+    d = _attach_regime(d)
+
+    d["underlying"] = d.stock_code
+    d["price"] = d.settle
+    d["instrument"] = "option"
+    keep = [c for c in COMMON if c in d.columns]
+    d = d[keep].copy()
+    d.to_pickle(cache)
+    cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
+    return d, cal
+
+
 # ---------------------------------------------------------------- 规则
 
 # 每个规则 = 一组布尔条件。全部只用当日可知信息。
@@ -210,14 +322,19 @@ RULES = {
 
 
 def select(d: pd.DataFrame, rule: str = "put_v5", **override) -> pd.DataFrame:
-    """按规则取样本。override 可以临时改任何一个条件。"""
+    """按规则取样本。override 可以临时改任何一个条件。
+
+    与工具无关：入场价列在窝轮里叫 `vwap`、在统一 schema 里叫 `price`，
+    这里自动取可用的那个。这样同一套 RULES 能跑在两种工具上。
+    """
     if rule not in RULES:
         raise KeyError(f"未知规则 {rule}；可选 {list(RULES)}")
     cfg = {**RULES[rule], **override}
 
+    pcol = "price" if "price" in d.columns else "vwap"
     m = d.call.eq(cfg["side"])
     m &= d.d_bs.abs() <= cfg["abs_delta_max"]
-    m &= d.vwap >= cfg["vwap_min"]
+    m &= d[pcol] >= cfg["vwap_min"]
     m &= d.dte.between(*cfg["dte"])
     m &= d.otm.abs() <= cfg["otm_abs_max"]
 
