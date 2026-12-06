@@ -14,12 +14,14 @@
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import os
 
 import numpy as np
 import pandas as pd
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+OUT = dwcore.OUT
 H = 20
 
 

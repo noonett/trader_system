@@ -1,4 +1,4 @@
-# 交易员训练系统 · 仓库导航
+﻿# 交易员训练系统 · 仓库导航
 
 > 项目上下文与元规则见 [AGENTS.md](AGENTS.md)。本文只讲「东西在哪」。
 
@@ -18,6 +18,10 @@ project_x/
 │
 ├── alpha/               α 引擎：看懂市场
 │   └── lens3/               港股权证与估值的定价偏离分析
+│       ├── *.py                 代码
+│       ├── docs/                规则、简报、覆盖率审计（入库）
+│       ├── _explore/            历史验证脚本
+│       └── _deprecated/         已废弃模块
 │
 ├── tools/               独立工具
 │   ├── sigma-relay/         ATAS 成交 → trade draft 的本地中继
@@ -38,6 +42,9 @@ project_x/
 │   ├── data/                CFTC / COMEX 等原始数据
 │   ├── papers/              学术 PDF
 │   └── notes/               笔记
+│
+├── data/                数据缓存与中间产物（gitignore，不入库，可重建）
+│   └── lens3/               港交所档案、日线、财务、面板 pkl
 │
 └── attic/               归档与临时（gitignore，不入库）
 ```
@@ -87,6 +94,7 @@ python -m alpha.lens3.verify_v5
 | `_sec/` `graphify-out/` `tmp_cat_analysis/` → **`attic/`** | 三个未声明的临时目录归位并 gitignore |
 | `Makefile` 删除 12 个 `lens-*` 死目标 | 它们指向 `research/valuation/lens/`，该目录和那些脚本都不存在 |
 | 新增 `lens3/` 兼容层 | 旧的 `python -m lens3.xxx` 仍可用，不需要改外部调用 |
+| `alpha/lens3/out/` 拆成 **`alpha/lens3/docs/`**（入库）+ **`data/lens3/`**（不入库） | 代码与数据分离，仓库里只留约 250 个真实文件 |
 
 重构前设计见 [research/plans/refactor_plan_2026-12-06.md](research/plans/refactor_plan_2026-12-06.md)。
 
@@ -110,6 +118,6 @@ python -m alpha.lens3.verify_v5
 
 | 项 | 说明 |
 |---|---|
-| `alpha/lens3/out/` 有 8,820 个数据文件在 git 里 | `.gitignore` 是后加的，对已提交文件无效。`.git` 约 286 MB，其中 221.5 MB 是日线 CSV。**2026-12-06 决定保留。** |
-| `alpha/lens3/out/` 有 531 MB 重复 pkl | `panel_v2.pkl`（349 MB）与 `panel_core.pkl` 同源；`uv_v2.pkl`（182 MB）与 `uv_core.pkl` 内容完全相同。可删，未删。 |
+| 数据全部在 `<repo>/data/lens3/`（gitignore） | 2026-12-06 重构时从 `alpha/lens3/out/` 拆出。代码与文档入库，数据不入库。 |
+| `data/lens3/` 里有 531 MB 重复 pkl | `panel_v2.pkl`（349 MB）与 `panel_core.pkl` 同源；`uv_v2.pkl`（182 MB）与 `uv_core.pkl` 内容完全相同。可删，未删。 |
 | `webui/.pw-bc/` 59.6 MB | Playwright 浏览器缓存，已 gitignore |

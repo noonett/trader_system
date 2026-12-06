@@ -22,14 +22,18 @@
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import math
 import os
 
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
-KL = os.path.join(OUT, "kline_cache")
+# 数据统一放在 <repo>/data/lens3（不入库），路径由 dwcore 决定，
+# 避免这里再算一遍导致和 dwcore 不一致。
+OUT = dwcore.OUT
+KL = dwcore.KL
 
 # 各区制实测强度（regime_ic，统一口径=标的等权区制，20/40/60 日持有）
 # 诚实标记：低波期只有 39 天样本，高波期 107 天，中波期 83 天。

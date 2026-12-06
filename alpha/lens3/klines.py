@@ -11,6 +11,8 @@ Yahoo 港股代码为 4 位（0700.HK），需从 5 位代码截取后 4 位。
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import json
 import os
 import sys
@@ -20,7 +22,7 @@ import pandas as pd
 import requests
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
+OUT = dwcore.OUT
 CACHE = os.path.join(OUT, "kline_cache")
 UNIV = os.path.join(OUT, "universe.csv")
 S = requests.Session()

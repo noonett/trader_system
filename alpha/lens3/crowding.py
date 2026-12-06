@@ -21,12 +21,12 @@
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import os
 
 import numpy as np
 import pandas as pd
-
-from . import dwcore
 
 OUT = dwcore.OUT
 H = 20

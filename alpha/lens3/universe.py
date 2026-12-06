@@ -6,13 +6,14 @@
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import os
 
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
-
+OUT = dwcore.OUT
 # 非普通股的代码段
 NON_EQUITY_PREFIX = ("80", "81", "82", "83", "84", "85", "86", "87", "88", "89")
 NON_EQUITY_KW = ("ETF", "基金", "REIT", "房托", "优先股", "债券", "票据",

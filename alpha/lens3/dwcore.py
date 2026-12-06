@@ -30,10 +30,19 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
+
+# 数据与代码分离（2026-12-06 重构）：
+#   代码与文档在 alpha/lens3/（入库）
+#   所有缓存与中间产物在 <repo>/data/lens3/（不入库，可通过脚本重建）
+# 位置可用环境变量 LENS3_DATA 覆盖，便于把数据放到另一个盘。
+_REPO = os.path.dirname(os.path.dirname(HERE))
+OUT = os.environ.get("LENS3_DATA") or os.path.join(_REPO, "data", "lens3")
 DW = os.path.join(OUT, "hkex_dw")
 KL = os.path.join(OUT, "kline_cache")
 FH = os.path.join(OUT, "fin_hist")
+
+# 文档（入库）：规则、简报、覆盖率审计
+DOCS = os.path.join(HERE, "docs")
 
 R = 0.04                    # 无风险利率
 BASE = "https://www.hkex.com.hk/eng/dwrc/download/"

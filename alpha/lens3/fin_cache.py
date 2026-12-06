@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from . import dwcore
+
 import json
 import os
 import sys
@@ -20,7 +22,7 @@ import time
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out")
+OUT = dwcore.OUT
 CACHE = os.path.join(OUT, "fin_cache")
 ANNUAL = os.path.join(OUT, "fin_annual")
 UNIV = os.path.join(OUT, "universe.csv")

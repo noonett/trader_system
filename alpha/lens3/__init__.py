@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """lens3 —— 港股权证与估值的定价偏离分析。
 
 入口：`python -m alpha.lens3.screen --daily`
-规则：`out/rules_v5.md`
+规则：`docs/rules_v5.md`
 说明：`README.md`
 
 完整调用方式（在仓库根目录执行）：

@@ -1,4 +1,4 @@
-﻿# 交易员训练系统
+# 交易员训练系统
 
 > **文件说明**：本文件为 Cursor / Agent 的**项目根说明**（原 `CLAUDE.md`，已按 Cursor 惯例改名为 `AGENTS.md`）。历史文档里若仍写 `CLAUDE.md`，指同一角色。
 
@@ -49,7 +49,9 @@ project_x/
 │
 ├── alpha/                              ← α 引擎：看懂市场
 │   └── lens3/                             港股权证与估值的定价偏离分析
-│                                          （数据管道 + 每日筛选，定时任务 08:30 调用）
+│       ├── *.py                               代码（数据管道 + 每日筛选，定时任务 08:30 调用）
+│       ├── docs/                              规则、简报、覆盖率审计（入库）
+│       └── _explore/ _deprecated/             历史验证脚本与已废弃模块
 │
 ├── tools/                              ← 独立工具
 │   ├── sigma-relay/                       ATAS 成交 → trade draft 的本地中继
@@ -75,13 +77,17 @@ project_x/
 │   ├── prompts/                           review prompt 模板
 │   ├── analysis/  data/  papers/  notes/
 │
+├── data/                               ← 数据缓存与中间产物（gitignore，不入库，可重建）
+│   └── lens3/                             港交所档案、日线、财务、面板 pkl
+│
 └── attic/                              ← 归档与临时（gitignore，不入库）
 ```
 
 > **2026-12-06 重构**：`research/valuation/lens3` 迁到 `alpha/lens3`（它是工具不是研究），
 > `scripts/` 并入 `sigma/scripts/`（都是 σ 引擎的），`research/` 顶层散文件分类成子目录，
-> 三个临时目录移入 `attic/`。仓库根的 `lens3/` 是兼容层，旧命令 `python -m lens3.xxx`
-> 仍可用。详见 [README.md](README.md) 与 [research/plans/refactor_plan_2026-12-06.md](research/plans/refactor_plan_2026-12-06.md)。
+> 三个临时目录移入 `attic/`；`alpha/lens3/out/` 拆成 `docs/`（入库）与 `data/lens3/`（不入库）。
+> 仓库根的 `lens3/` 是兼容层，旧命令 `python -m lens3.xxx` 仍可用。
+> 详见 [README.md](README.md) 与 [research/plans/refactor_plan_2026-12-06.md](research/plans/refactor_plan_2026-12-06.md)。
 
 > 详见 [research/designs/design_webui_multitrader_2026.md](research/designs/design_webui_multitrader_2026.md) 多交易员目录设计。
 

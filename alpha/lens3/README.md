@@ -162,7 +162,7 @@ python -m lens3.sweep_full                重跑 64 变量扫描
 
 **认沽只有 83 个标的（认购 273 个），这是 v5 独立下注只有 87 个的结构性原因。**
 
-完整漏斗与理由见 `out/coverage.md`。
+完整漏斗与理由见 `docs/coverage.md`。
 
 ---
 
@@ -174,7 +174,7 @@ python -m lens3.sweep_full                重跑 64 变量扫描
 | 买卖盘报价 | 只能用 VWAP 近似 | 否（腾讯 78 字段、东财均无盘口） |
 | 对冲工具 | 学术上需 delta-hedged | 否（散户无券源） |
 
-详见 `out/data_source_survey.md`。
+详见 `docs/data_source_survey.md`。
 
 ---
 
