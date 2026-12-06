@@ -25,7 +25,12 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parent.parent
+import sys as _sys_pt
+_sys_pt.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import WORKSPACE as _PATHS_WORKSPACE
+
+# 仓库根统一由 paths.py 提供（它往上找 .git，不数 parent）
+WORKSPACE = _PATHS_WORKSPACE
 
 # Resolved per-trader at runtime (see main())
 TRADES_DIR = None

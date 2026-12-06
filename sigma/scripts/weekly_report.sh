@@ -13,7 +13,17 @@
 
 set -euo pipefail
 
-WORKSPACE="$(cd "$(dirname "$0")/.." && pwd)"
+# 往上找仓库根（2026-12 重构把 scripts/ 挪进 sigma/scripts/，
+# 原来的 dirname/.. 变成 sigma/ 而不是仓库根，导致 traders/ 路径全错）
+_find_repo_root() {
+  _d="$(cd "$1" && pwd)"
+  while [ "$_d" != "/" ] && [ -n "$_d" ]; do
+    if [ -e "$_d/.git" ] || [ -e "$_d/AGENTS.md" ]; then printf '%s\n' "$_d"; return 0; fi
+    _d="$(dirname "$_d")"
+  done
+  printf '%s\n' "$1"
+}
+WORKSPACE="$(_find_repo_root "$(dirname "$0")")"
 TRADER="${SIGMA_TRADER:-default}"
 TRADER_ROOT="$WORKSPACE/traders/$TRADER"
 YEAR=$(date +%G)

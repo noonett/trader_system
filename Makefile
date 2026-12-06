@@ -1,8 +1,8 @@
-﻿# σ 系统后台批处理入口
+# σ 系统后台批处理入口
 # 对应 research/foundations/design_proposal_2026.md §三.2.2 / §三.2.3
 # 多交易员支持：make weekly-report TRADER=alice
 
-.PHONY: help weekly-report monthly-calibration violations-scan notify notify-latest all \
+.PHONY: help day kpi weekly-report monthly-calibration violations-scan notify notify-latest all \
         alpha-alpha alpha-daily alpha-verify alpha-coverage alpha-studies alpha-paper
 
 TRADER ?= default
@@ -14,6 +14,8 @@ SIGMA_SCRIPTS ?= sigma/scripts
 
 help: ## 显示帮助
 	@echo "σ 引擎（管住自己）："
+	@echo "  make day                  — 生成今日盘前文件（含诚实上下文）"
+	@echo "  make kpi                  — 查当前 KPI 退化级别"
 	@echo "  make weekly-report        — AI 周读报告 prompt + 违规扫描"
 	@echo "  make monthly-calibration  — AI 月校准报告 prompt + KPI alert"
 	@echo "  make violations-scan      — 单独跑违规扫描"
@@ -30,6 +32,12 @@ help: ## 显示帮助
 
 # ---------------------------------------------------------------- σ 引擎
 
+# ---------------------------------------------------------------- σ 日常
+day: ## 生成今日盘前文件（含诚实上下文：上次交易、KPI 级别、未确认 alert）
+	@$(PY) $(SIGMA_SCRIPTS)/new_day.py --trader $(TRADER)
+
+kpi: ## 查当前 KPI 退化级别
+	@$(PY) $(SIGMA_SCRIPTS)/kpi_alert.py --trader $(TRADER)
 weekly-report: violations-scan ## 周末：AI 周读报告 + 违规扫描
 	@SIGMA_TRADER=$(TRADER) bash $(SIGMA_SCRIPTS)/weekly_report.sh
 
