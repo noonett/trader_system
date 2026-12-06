@@ -3,7 +3,7 @@
 # 多交易员支持：make weekly-report TRADER=alice
 
 .PHONY: help weekly-report monthly-calibration violations-scan notify notify-latest all \
-        alpha-alpha alpha-daily alpha-verify alpha-coverage
+        alpha-alpha alpha-daily alpha-verify alpha-coverage alpha-studies alpha-paper
 
 TRADER ?= default
 KIND   ?= auto
@@ -67,5 +67,8 @@ alpha-studies: ## 全部研究（逐层/周期/区制/加层/画像）
 	@$(PY) -m alpha.lens3.studies layers
 	@$(PY) -m alpha.lens3.studies regime
 	@$(PY) -m alpha.lens3.studies augment
+
+alpha-paper: ## 纸面跟踪：健康检查 + 记录 + 结算 + 报告
+	@$(PY) -m alpha.lens3.paper all
 
 alpha-alpha: alpha-daily ## alpha-daily 的别名

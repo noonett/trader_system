@@ -1,4 +1,4 @@
-# lens3 —— 港股权证定价偏离分析
+﻿# lens3 —— 港股权证定价偏离分析
 
 **规则**：[docs/rules.md](docs/rules.md)（唯一版本；v1~v5 已移入 `_explore/rules_history/`）
 **复现**：所有结论都可从 `python -m alpha.lens3.studies ...` 重算
@@ -19,11 +19,12 @@
 | `stats.py` | **统计层**：`day_stats` / `summarize` / `bootstrap` / `bets` / `ic` / `strata` / BH | 207 |
 | `studies.py` | **研究层**：所有历史研究脚本合并成一个 CLI | 273 |
 | `screen.py` | **生产入口**：当日候选 | 231 |
+| `paper.py` | **纸面跟踪**：用真实时间积累样本外证据 | 300 |
 
 数据生成：`universe.py`（港股标的清单）、`klines.py`、`fin_history.py`、`fin_cache.py`
 区制监控：`regime_monitor.py`　覆盖率审计：`coverage.py`
 
-**共 11 个模块 / 2,205 行**（重构前 23 个 / 5,233 行）。
+**共 12 个模块 / 约 2,500 行**（重构前 23 个 / 5,233 行）。
 
 ---
 

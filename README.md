@@ -1,4 +1,4 @@
-﻿# 交易员训练系统 · 仓库导航
+# 交易员训练系统 · 仓库导航
 
 > 项目上下文与元规则见 [AGENTS.md](AGENTS.md)。本文只讲「东西在哪」。
 
@@ -70,6 +70,7 @@ make notify MSG="..."       # 推一条到企业微信
 make alpha-daily            # 港股权证每日候选
 make alpha-verify           # 重跑六项验证
 make alpha-coverage         # 重跑覆盖率漏斗
+make alpha-paper            # 纸面跟踪：记录候选 + 结算 + 样本外报告
 ```
 
 或直接调用：
