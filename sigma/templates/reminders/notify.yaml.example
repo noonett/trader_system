@@ -1,0 +1,19 @@
+# σ 通知配置示例
+#
+# 用法：复制本文件到 ~/.sigma/notify.yaml（家目录下，不在仓库里），
+#      把 webhook 地址换成你自己的。仓库内的 .gitignore 已兜底排除 .sigma/ 与 notify.yaml。
+#
+# 怎么拿企业微信群机器人 Webhook：
+#   1. 手机/桌面企业微信里打开目标群
+#   2. 右上角 … → 群机器人 → 添加机器人
+#   3. 复制「Webhook 地址」，形如：
+#      https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxxxxxx-xxxx-xxxx
+#
+# 注意：这个地址等于在该群里的发言权，等同于凭证。
+#       泄露了就在群机器人设置里「重置 Webhook 地址」。
+
+wechat_work_webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=把这里换成你的key"
+
+# 也可以用环境变量代替本文件（优先级更高）：
+#   PowerShell : $env:SIGMA_WECHAT_WORK_WEBHOOK_URL = "https://..."
+#   bash/zsh   : export SIGMA_WECHAT_WORK_WEBHOOK_URL="https://..."

@@ -1,4 +1,4 @@
-# 交易员训练系统
+﻿# 交易员训练系统
 
 > **文件说明**：本文件为 Cursor / Agent 的**项目根说明**（原 `CLAUDE.md`，已按 Cursor 惯例改名为 `AGENTS.md`）。历史文档里若仍写 `CLAUDE.md`，指同一角色。
 
@@ -31,48 +31,59 @@
 
 **规范与设计的当前权威**（取代早期 `archive/system_spec_v2.md`）：
 
-- Plan 宪法：`research/foundation_2026.md` v5  
-- 调研桥梁：`research/entry_form_research_2026.md` v3  
-- v0 设计与目录：`research/design_proposal_2026.md` v0.1
+- Plan 宪法：`research/foundations/foundation_2026.md` v5  
+- 调研桥梁：`research/foundations/entry_form_research_2026.md` v3  
+- v0 设计与目录：`research/foundations/design_proposal_2026.md` v0.1
 
 ## 项目文件结构
 
 ```
-/workspace/
+project_x/
 ├── AGENTS.md                           ← 本文件：项目上下文（Agent / Cursor）
-├── Makefile                            ← σ 后台批处理入口（支持 TRADER=xxx 多交易员）
+├── README.md                           ← 仓库导航（东西在哪）
+├── Makefile                            ← σ 引擎批处理入口（支持 TRADER=xxx 多交易员）
 │
-├── sigma/templates/                    ← 共享：σ 模板（盘前、决策链、周/月复盘、ai-roles）
+├── sigma/                              ← σ 引擎：管住自己
+│   ├── templates/                         盘前、决策链、周/月复盘、ai-roles
+│   └── scripts/                           违规扫描、周报月报、KPI、对账、企业微信通知
+│
+├── alpha/                              ← α 引擎：看懂市场
+│   └── lens3/                             港股权证与估值的定价偏离分析
+│                                          （数据管道 + 每日筛选，定时任务 08:30 调用）
+│
+├── tools/                              ← 独立工具
+│   ├── sigma-relay/                       ATAS 成交 → trade draft 的本地中继
+│   └── dsh-alpha-dashboard/               α 看板
 │
 ├── traders/                            ← 交易员数据（按 trader_id 隔离）
-│   └── default/                        ← 默认交易员（你自己）
-│       ├── config.yaml                 ← 个人配置（账户、阈值、偏好）
-│       ├── daily/                      ← 盘前 if-then 实例
-│       ├── trades/                     ← 交易记录（含 TEMPLATE.md）
-│       ├── reviews/                    ← 周月报、violations、alerts、reconcile
-│       └── profile/                    ← 交易员画像 + 阶段进度 + 偏误记录
+│   └── default/
+│       ├── config.yaml                    个人配置（账户、阈值、偏好）
+│       ├── daily/                         盘前 if-then 实例
+│       ├── trades/                        交易记录（含 TEMPLATE.md）
+│       ├── reviews/                       周月报、violations、alerts、reconcile
+│       └── profile/                       交易员画像 + 阶段进度 + 偏误记录
 │
-├── atas-plugin/SigmaBridge/            ← ATAS C# 桥接指标（成交事件 → HTTP POST 到 sigma-relay）
-├── tools/                              ← 工具
-│   ├── sigma-relay/                    ← Python 本地中继服务（聚合 fills → 生成 trade draft → git commit）
-│   └── dsh-alpha-dashboard/            ← α 看板
-├── scripts/                            ← 共享：违规扫描、周报/月报、kpi_alert、对账
-├── knowledge/                          ← 共享：知识库（glossary / risk_rules / meta-rule）
-├── research/                           ← 共享：Plan/Design 调研与设计交付
-│   ├── valuation/lens3/                ← 港股权证研究（尚未迁至 tools/，见下）
-│   └── analysis/  data/  papers/  notes/
-└── webui/                              ← WebUI Agent 应用（开发中）
+├── knowledge/                          ← 知识库（glossary / risk_rules / meta-rule）
+├── webui/                              ← WebUI Agent 应用
+├── atas-plugin/SigmaBridge/            ← ATAS C# 桥接指标
+│
+├── research/                           ← 调研交付（只放文档/论文/原始数据）
+│   ├── foundations/                       宪法级：Plan 宪法、调研桥梁、总设计
+│   ├── designs/                           子系统设计
+│   ├── reviews/                           PR review 评论
+│   ├── plans/                             一次性计划
+│   ├── prompts/                           review prompt 模板
+│   ├── analysis/  data/  papers/  notes/
+│
+└── attic/                              ← 归档与临时（gitignore，不入库）
 ```
 
-> **已知的目录错位**：`research/valuation/lens3/` 实际上是一个每日运行的工具
-> （数据管道 + 筛选器 + 定时任务），按定义应放在 `tools/lens3/`。
-> 它之所以还在 `research/` 下，是因为从 2026-12-05 的估值研究生长出来之后没搬。
-> 搬迁会同时移动约 9,000 个数据文件，计划在独立一次提交里做，不与其他改动混合。
->
-> **未声明但存在的目录**：`graphify-out/`（代码图产物）、`_sec/`（SEC 财报原文）、
-> `tmp_cat_analysis/`（临时实验，可删）。这三个不在设计里，后续清理。
+> **2026-12-06 重构**：`research/valuation/lens3` 迁到 `alpha/lens3`（它是工具不是研究），
+> `scripts/` 并入 `sigma/scripts/`（都是 σ 引擎的），`research/` 顶层散文件分类成子目录，
+> 三个临时目录移入 `attic/`。仓库根的 `lens3/` 是兼容层，旧命令 `python -m lens3.xxx`
+> 仍可用。详见 [README.md](README.md) 与 [research/plans/refactor_plan_2026-12-06.md](research/plans/refactor_plan_2026-12-06.md)。
 
-> 详见 [research/design_webui_multitrader_2026.md](research/design_webui_multitrader_2026.md) 多交易员目录设计。
+> 详见 [research/designs/design_webui_multitrader_2026.md](research/designs/design_webui_multitrader_2026.md) 多交易员目录设计。
 
 ### WebUI（运行与测试）
 
@@ -84,7 +95,7 @@
 
 ### ATAS 实时捕获（CME 期货专用）
 
-> 设计文档：[research/design_atas_realtime_capture_2026.md](research/design_atas_realtime_capture_2026.md)。对应 design_proposal D6 的**升级路径**——A 股/港股仍走 D6 原路径（手动复盘 + 周对账），CME 期货通过 ATAS 指标 API 实时捕获成交数据。
+> 设计文档：[research/designs/design_atas_realtime_capture_2026.md](research/designs/design_atas_realtime_capture_2026.md)。对应 design_proposal D6 的**升级路径**——A 股/港股仍走 D6 原路径（手动复盘 + 周对账），CME 期货通过 ATAS 指标 API 实时捕获成交数据。
 
 - **数据流**：ATAS SigmaBridge（C# 指标）→ HTTP POST → sigma-relay（Python 本地服务）→ 聚合 partial fills → 生成 trade draft（markdown + git commit）→ 通知用户补填决策链。
 - **编译 SigmaBridge**：`cd atas-plugin/SigmaBridge && dotnet build -c Release`（需 .NET 8 SDK，无需 VS）。
