@@ -1,17 +1,17 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """screen —— 港股权证筛选的唯一入口。
 
-规则来源：rules_v5（经 32 变量 × 2 品种 = 64 次检验 + 六项验证）
-    看跌 → gap 前20% + BS|delta| <= 0.30 + IV偏斜 < 当日中位   R=2.85 [2.19]
-    看涨 → gap 前20% + BS|delta| <= 0.30                       R=1.58 [1.22]
+规则来源：docs/rules.md（经 32 变量 × 2 品种 = 64 次检验 + 六项验证，2026-12-06 重构后重算）
+    看跌 → gap 前20% + BS|delta| <= 0.30 + IV偏斜 < 当日中位   R=2.56 [2.08]
+    看涨 → gap 前20% + BS|delta| <= 0.30                       R=1.17 [1.03]（平均收益为负）
 
 为什么认沽是三层：
     三个信号两两正交（IV偏斜与 delta 相关 +0.014、与 gap −0.183、delta 与 gap +0.013）。
-    逐层贡献：全部认沽 0.81 → +gap 1.35 → +delta 2.01 → +偏斜 2.85。
+    逐层贡献（2026-12-06 重构后重算，规范面板）：全部认沽 1.60 → +delta 1.79 → +gap 2.36 → +偏斜 2.56。
 
 为什么认购只有两层：
     认购的 gap 基础层失效——同一层在认沽上 R=1.35，在认购上只有 0.84（低于 1）。
-    加 delta 能救到 1.58，但地基是坏的。加偏斜对认购无效（三层 1.53 < 两层 1.58）。
+    重构后重算：认购两层 R=1.17，平均收益 −20.9%、方向对 25.9%，不应使用。
 
 用法：
     python -m lens3.screen                    全量排序
@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 from . import dwcore
+from . import sample
 
 import argparse
 import os
@@ -31,23 +32,33 @@ import pandas as pd
 
 OUT = dwcore.OUT
 
+def _perf(name: str) -> dict:
+    """从 sample.PERF 取业绩数字，保证全项目只有一处定义。"""
+    p = dict(sample.PERF[name])
+    return {
+        "R": p["R"], "R_lo": p["R_lo"], "p_be": p["p_be"],
+        "p_cons": round(1 / (1 + p["R_lo"]) * 100, 1),
+        "n_firm": p["n_firm"], "n_bet": p["n_bet"], "n_obs": p["n_obs"],
+        "blocks": p.get("blocks"), "kelly_quarter": p.get("kelly_quarter"),
+        "caveat": p.get("caveat", ""),
+    }
+
+
 RULE = dict(
-    delta_min=0.15, delta_max=0.30, gap_pct=0.20, horizon=20,
-    R=2.85, R_lo=2.19, p_be=26.0, p_cons=31.4,
+    delta_max=sample.RULES["put_v5"]["abs_delta_max"],
+    gap_pct=sample.RULES["put_v5"]["gap_top"],
+    horizon=20,
+    **_perf("put_v5"),
     ok_ret=50.9, bad_ret=-17.9,
-    n_firm=24, n_bet=87, n_obs=3085,
-    kelly_quarter=8.1,
-    caveat="R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零",
 )
 
 # 认购侧：只有两层，且明显弱于认沽。
 # 根因是认购的 gap 基础层失效——同一层在认沽上 R=1.35，在认购上只有 0.84（低于 1）。
-# 加 delta 能救到 1.58，加偏斜反而降到 1.53，所以停在两层。
+# 2026-12-06 重构后重算：平均收益 −20.9%、方向对 25.9%，比之前记的更糟。
 RULE_C = dict(
-    R=1.58, R_lo=1.22, p_be=38.8,
-    ok_ret=39.6, bad_ret=-25.0,
-    n_firm=26, n_bet=77,
-    caveat="认购地基不牢（gap 层单项 R=0.84），只作参考，不建议单独使用",
+    delta_max=sample.RULES["call_v5"]["abs_delta_max"],
+    gap_pct=sample.RULES["call_v5"]["gap_top"],
+    **_perf("call_v5"),
 )
 
 
@@ -116,16 +127,19 @@ def main():
         print("无数据")
         return
     d = dwcore.attach_meta(d)
+    # 当日展示用 |价外|<=25%（比回测宇宙的 40% 更严，为了可执行性）。
+    # 这个收紧会造成系统偏差，已在 docs/coverage.md 记录。
     d = d[d.otm.abs() <= 25].copy()
-    # 与回测宇宙一致：delta 在 [0.15, 0.85]，价外 <=40%
-    d = d[d.delta.abs().between(0.15, 0.85)].copy()
+    # 只用自算的 BS delta，不用港交所的 delta 字段：
+    # 实测两者相关仅 0.6245，绝对误差中位 0.243，71% 的观测误差 >0.10。
+    d = d[d.d_bs.notna()].copy()
 
     # 单标的
     if args.underlying and args.side:
         und = args.underlying.zfill(5)
         want_call = args.side in ("call", "c")
         sub = d[(d.underlying == und) & (d.call == want_call)]
-        sub = sub[sub.delta.abs().between(0.05, 0.95)]
+        sub = sub[sub.d_bs.notna()]
         if not len(sub):
             print(f"{und} 没有{'认购' if want_call else '认沽'}权证")
             return
@@ -213,19 +227,19 @@ def main():
         print(f"  认购 {len(calls)} 只 → BS|δ|≤0.30 + gap 前20% 的 "
               f"{len(hit_c) if hit_c is not None else 0} 只（弱规则）")
         print(f"  认沽规则：gap前20% + BS|delta|≤0.30 + IV偏斜<当日中位")
-        print(f"    R=2.85 [2.19]  门槛 26.0%  保守 31.4%  "
+        print(f"    R={RULE['R']} [{RULE['R_lo']}]  门槛 {RULE['p_be']}%  "
               f"{RULE['n_firm']}标的/{RULE['n_bet']}下注  1/4凯利 "
               f"{RULE['kelly_quarter']}%")
         print(f"  认购规则：gap前20% + BS|delta|≤0.30（两层，地基不牢）")
-        print(f"    R=1.58 [1.22]  门槛 38.8%（不建议单独使用）")
+        print(f"    R={RULE_C['R']} [{RULE_C['R_lo']}]  门槛 {RULE_C['p_be']}%（不建议单独使用）")
         print(f"  注意：{RULE['caveat']}；腾讯单标的贡献约 19%")
         return
 
     print("=" * 132)
     print(f"全量排序   数据日 {day.date()}   |价外|≤25% {len(d)} 只"
           f"（认购 {len(calls)} / 认沽 {len(puts)}）")
-    print(f"规则 v5：认沽 gap前20%+BS|delta|≤0.30+偏斜<中位  R=2.85 [2.19]  "
-          f"门槛 26.0%   认购两层 R=1.58 [1.22] 门槛 38.8%")
+    print(f"规则 v5：认沽 gap前20%+BS|delta|≤0.30+偏斜<中位  R={RULE['R']} [{RULE['R_lo']}]  "
+          f"门槛 {RULE['p_be']}%   认购两层 R={RULE_C['R']} [{RULE_C['R_lo']}] 门槛 {RULE_C['p_be']}%")
     print("=" * 132)
     render(calls, args.top, "【认购】全量")
     render(puts.sort_values("gap", ascending=False), args.top, "【认沽】全量")

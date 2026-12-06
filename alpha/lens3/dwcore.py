@@ -349,13 +349,24 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_forward(d: pd.DataFrame, horizon: int = 20,
-                  keep_index: bool = True) -> pd.DataFrame:
+                  keep_index: bool = True,
+                  require_full: bool = True) -> pd.DataFrame:
     """在 (t, t+H] 窗口内取最后可观测 VWAP 作为出场价。
 
     不要求第 t+H 天正好成交——那样会丢掉 52% 的观测（幸存者偏差的主要来源）。
+
+    require_full=True（默认）时，**丢弃窗口被数据末尾截断的观测**。
+    这是必须的：数据最后 H 天里，起始日的窗口只有 1~H-1 天，
+    实测这类样本的中位收益是 +20.9%，而完整窗口中位是 −2.8%，
+    混在一起会把长周期的结果严重带偏（曾导致 H=60 的 R 从 2.60 虚高到 1.19 的错乱）。
+
+    返回的 DataFrame 额外带两列：
+        vwap_fwd  出场价
+        fwd_gap   实际出场相对 t 的交易日偏移（<= horizon）
     """
     cal = sorted(d.date.unique())
     pos = {x: i for i, x in enumerate(cal)}
+    max_di = len(cal) - 1
     d = d.copy()
     d["_orig"] = np.arange(len(d))
     d["di"] = d.date.map(pos)
@@ -366,6 +377,9 @@ def build_forward(d: pd.DataFrame, horizon: int = 20,
     ca, da = d.code.values, d.di.values
     for i in range(len(d)):
         c, t = ca[i], da[i]
+        # 窗口被数据末尾截断的直接丢弃（默认行为）
+        if require_full and t + horizon > max_di:
+            continue
         dis, pxs = groups[c]
         lo = np.searchsorted(dis, t + 1, side="left")
         hi = np.searchsorted(dis, t + horizon, side="right")
@@ -381,9 +395,11 @@ def build_forward(d: pd.DataFrame, horizon: int = 20,
     return d
 
 
-def forward_return(d: pd.DataFrame, horizon: int = 20) -> pd.Series:
+def forward_return(d: pd.DataFrame, horizon: int = 20,
+                   require_full: bool = True) -> pd.Series:
     """返回与输入同序的前向收益 Series（不要求第 t+h 天正好成交）。"""
-    out = build_forward(d, horizon, keep_index=False)
+    out = build_forward(d, horizon, keep_index=False,
+                        require_full=require_full)
     s = pd.Series(np.nan, index=np.arange(len(d)))
     s.loc[out["_orig"].values] = out["ret"].values
     return pd.Series(s.values, index=d.index)

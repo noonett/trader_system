@@ -77,7 +77,7 @@ make alpha-coverage         # 重跑覆盖率漏斗
 ```bash
 python -m alpha.lens3.screen --daily
 python -m alpha.lens3.screen 00700 put
-python -m alpha.lens3.verify_v5
+python -m alpha.lens3.studies layers
 ```
 
 详见 [alpha/lens3/README.md](alpha/lens3/README.md)。

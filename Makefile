@@ -1,4 +1,4 @@
-# σ 系统后台批处理入口
+﻿# σ 系统后台批处理入口
 # 对应 research/foundations/design_proposal_2026.md §三.2.2 / §三.2.3
 # 多交易员支持：make weekly-report TRADER=alice
 
@@ -21,8 +21,8 @@ help: ## 显示帮助
 	@echo "  make notify-latest        — 推最新一期告警/周报/月报到群"
 	@echo ""
 	@echo "α 引擎（看懂市场）："
-	@echo "  make alpha-daily          — 港股权证每日候选（rules_v5）"
-	@echo "  make alpha-verify         — 重跑 v5 六项验证"
+	@echo "  make alpha-daily          — 港股权证每日候选"
+	@echo "  make alpha-verify         — 逐层贡献与稳健性"
 	@echo "  make alpha-coverage       — 重跑覆盖率漏斗"
 	@echo ""
 	@echo "多交易员：make weekly-report TRADER=alice"
@@ -54,13 +54,18 @@ all: weekly-report ## 全部跑一遍（等同 weekly-report）
 # lens-market / lens-deep / lens-event / lens-all / lens-publish）已删除：
 # 它们指向 research/valuation/lens/ 下十几个脚本，那个目录和那些脚本都不存在了。
 
-alpha-daily: ## 港股权证每日候选（rules_v5 三层规则）
+alpha-daily: ## 港股权证每日候选（三层规则）
 	@$(PY) -m alpha.lens3.screen --daily
 
-alpha-verify: ## 重跑 v5 六项验证（环境/分月/分段/极值/剔除/自举）
-	@$(PY) -m alpha.lens3.verify_v5
+alpha-verify: ## 逐层贡献与稳健性（原 verify_v5 的替代）
+	@$(PY) -m alpha.lens3.studies layers
 
 alpha-coverage: ## 重跑覆盖率漏斗（原始行 → 扫描样本）
 	@$(PY) -m alpha.lens3.coverage
+
+alpha-studies: ## 全部研究（逐层/周期/区制/加层/画像）
+	@$(PY) -m alpha.lens3.studies layers
+	@$(PY) -m alpha.lens3.studies regime
+	@$(PY) -m alpha.lens3.studies augment
 
 alpha-alpha: alpha-daily ## alpha-daily 的别名
