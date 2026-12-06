@@ -2,7 +2,7 @@
 # 对应 research/foundations/design_proposal_2026.md §三.2.2 / §三.2.3
 # 多交易员支持：make weekly-report TRADER=alice
 
-.PHONY: help day kpi weekly-report monthly-calibration violations-scan notify notify-latest all \
+.PHONY: help day kpi clean clean-dry weekly-report monthly-calibration violations-scan notify notify-latest all \
         alpha-alpha alpha-daily alpha-verify alpha-coverage alpha-studies alpha-paper
 
 TRADER ?= default
@@ -16,6 +16,8 @@ help: ## 显示帮助
 	@echo "σ 引擎（管住自己）："
 	@echo "  make day                  — 生成今日盘前文件（含诚实上下文）"
 	@echo "  make kpi                  — 查当前 KPI 退化级别"
+	@echo "  make clean                — 合并后清理本地（不留债务）"
+	@echo "  make clean-dry            — 只看会删什么，不动手"
 	@echo "  make weekly-report        — AI 周读报告 prompt + 违规扫描"
 	@echo "  make monthly-calibration  — AI 月校准报告 prompt + KPI alert"
 	@echo "  make violations-scan      — 单独跑违规扫描"
@@ -31,6 +33,14 @@ help: ## 显示帮助
 	@echo "默认交易员：$(TRADER)"
 
 # ---------------------------------------------------------------- σ 引擎
+
+# ---------------------------------------------------------------- 仓库卫生
+# 纪律：每次合入 master 后跑一次 make clean，不留债务
+clean: ## 合并后清理本地（删未引用缓存 / pycache / node_modules，跑管线验证）
+	@$(PY) tools/repo_clean.py
+
+clean-dry: ## 只看会删什么，不动手
+	@$(PY) tools/repo_clean.py --dry-run
 
 # ---------------------------------------------------------------- σ 日常
 day: ## 生成今日盘前文件（含诚实上下文：上次交易、KPI 级别、未确认 alert）

@@ -22,6 +22,31 @@
 - 在不确定时假装确定
 - 使用模糊的权威引用（"专家认为"、"业界普遍认为"）
 
+### 仓库卫生纪律（2026-12-07 起）
+
+**每次合入 master 后，必须跑 `make clean` 清理本地，不留任何债务。**
+
+不是「顺手清一下」，是**合入流程的一部分**：commit → push → `make clean` → 验证通过才算完。
+
+`make clean` 做四件事（`tools/repo_clean.py`）：
+
+1. 拒绝在脏工作区执行（先提交，再清理）
+2. 删掉代码已不再引用的 `.pkl` 缓存
+3. 删 `__pycache__` 与可重建的 `node_modules`
+4. 清完跑一遍管线（screen / paper / robust / kpi），任一项失败就报错
+
+**三条硬规则（写在工具里，不靠人记）：**
+
+| 规则 | 原因 |
+|---|---|
+| 只删能重建、且不含独有信息的东西 | 唯一脚本/唯一数据/登录态/无法重新获取的，一律不删 |
+| 删前确认代码真的不读它，**包括代码里拼出来的路径** | `f"sample_{CACHE_VER}_h{h}.pkl"` 字面搜不到，曾差点删掉 1.3 GB 活缓存 |
+| 删后必须跑管线 | 引用分析可能错，跑一遍才知道 |
+
+**永不删除清单**（`tools/repo_clean.py` 里的 `NEVER_DELETE`，每条带理由）：
+`data/lens3/hkex_dw`（DWRC 已 403，无法重建）、`data/lens3/opt`（12 个月期权日报，端点有被封风险）、
+`data/lens3/kline_cache`、`finance` 缓存、`webui/.pw-bc`（含登录态）、`attic/`、`.scratch/`、`traders/`。
+
 ## 系统架构
 
 两个引擎，分阶段建设：
@@ -55,7 +80,8 @@ project_x/
 │
 ├── tools/                              ← 独立工具
 │   ├── sigma-relay/                       ATAS 成交 → trade draft 的本地中继
-│   └── dsh-alpha-dashboard/               α 看板
+│   ├── dsh-alpha-dashboard/               α 看板
+│   └── repo_clean.py                      合并后本地清理（make clean 的实体）
 │
 ├── traders/                            ← 交易员数据（按 trader_id 隔离）
 │   └── default/
