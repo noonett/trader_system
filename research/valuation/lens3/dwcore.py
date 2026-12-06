@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """dwcore —— 港股权证研究的唯一数据与定价层。
 
 存在理由（代码 review 结论）：
@@ -69,6 +69,23 @@ def bs_price(S, K, T, sig, is_call, r=R) -> float:
     if is_call:
         return S * ncdf(d1) - K * math.exp(-r * T) * ncdf(d2)
     return K * math.exp(-r * T) * ncdf(-d2) - S * ncdf(-d1)
+
+
+def bs_delta(S, K, T, sig, is_call, r=R):
+    """BS 的 delta。认购 = N(d1)，认沽 = N(d1) − 1。
+
+    为什么自己算而不用港交所的 delta 字段：
+        683,790 个可比样本里，港交所 delta 与本口径的相关系数仅 0.6245，
+        绝对误差中位 0.243，71% 的观测误差 >0.10。
+        按价内外分组看中位偏差不大（价内 −0.617 vs −0.577、价平 −0.441 vs −0.408、
+        价外 −0.262 vs −0.241），说明是大量极端异常值而非系统性偏移。
+        但它足以让基于 delta 的筛选失真，所以用可复现口径。
+    """
+    if T <= 0 or sig <= 0 or S <= 0 or K <= 0:
+        return np.nan
+    sq = sig * math.sqrt(T)
+    d1 = (math.log(S / K) + (r + sig * sig / 2.0) * T) / sq
+    return ncdf(d1) if is_call else ncdf(d1) - 1.0
 
 
 def implied_vol(price_per_share, S, K, T, is_call, lo=0.005, hi=4.0,
@@ -310,6 +327,15 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     d["iv"] = iv * 100
     d["gap"] = d.vmin - d.iv
     d["call"] = is_call
+    # BS delta（可复现口径）。
+    # 为什么不用港交所的 delta 字段：683,790 个可比样本里，
+    # 港交所 delta 与本口径的相关系数仅 0.6245，绝对误差中位 0.243，
+    # 71% 的观测误差 >0.10。按价内外分组看中位偏差不大，
+    # 说明是大量极端异常值而非系统性偏移，但足以让筛选结果失真。
+    dd = np.array([bs_delta(S[i], K[i], T[i], iv[i], bool(is_call[i]))
+                   if np.isfinite(iv[i]) else np.nan
+                   for i in range(len(d))])
+    d["d_bs"] = dd
     return d
 
 
