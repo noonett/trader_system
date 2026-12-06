@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
 """screen —— 港股权证筛选的唯一入口。
 
-规则来源：rules_v4（经 24 变量全量扫描 + 多重检验校正）
-    看跌 → 认沽证满足 |delta| <= 0.30 且 gap 位于当日前 20%
-    看涨 → 无有效规则（PB 三档 R=0.92~0.97，区间含 1）
+规则来源：rules_v5（经 32 变量 × 2 品种 = 64 次检验 + 六项验证）
+    看跌 → gap 前20% + BS|delta| <= 0.30 + IV偏斜 < 当日中位   R=2.85 [2.19]
+    看涨 → gap 前20% + BS|delta| <= 0.30                       R=1.58 [1.22]
 
-为什么是这两个条件：
-    |delta| 与 gap 的逐日秩相关仅 +0.013，完全正交。
-    固定 |delta|<=0.30 后按 gap 分五档，R 从 1.14 单调升到 2.87。
-    对照：全部认沽 R=0.81 → gap 前20% 1.36 → delta<=0.30 1.90 → 两者 2.67。
+为什么认沽是三层：
+    三个信号两两正交（IV偏斜与 delta 相关 +0.014、与 gap −0.183、delta 与 gap +0.013）。
+    逐层贡献：全部认沽 0.81 → +gap 1.35 → +delta 2.01 → +偏斜 2.85。
+
+为什么认购只有两层：
+    认购的 gap 基础层失效——同一层在认沽上 R=1.35，在认购上只有 0.84（低于 1）。
+    加 delta 能救到 1.58，但地基是坏的。加偏斜对认购无效（三层 1.53 < 两层 1.58）。
 
 用法：
     python -m lens3.screen                    全量排序
@@ -35,6 +38,16 @@ RULE = dict(
     n_firm=24, n_bet=87, n_obs=3085,
     kelly_quarter=8.1,
     caveat="R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零",
+)
+
+# 认购侧：只有两层，且明显弱于认沽。
+# 根因是认购的 gap 基础层失效——同一层在认沽上 R=1.35，在认购上只有 0.84（低于 1）。
+# 加 delta 能救到 1.58，加偏斜反而降到 1.53，所以停在两层。
+RULE_C = dict(
+    R=1.58, R_lo=1.22, p_be=38.8,
+    ok_ret=39.6, bad_ret=-25.0,
+    n_firm=26, n_bet=77,
+    caveat="认购地基不牢（gap 层单项 R=0.84），只作参考，不建议单独使用",
 )
 
 
@@ -122,15 +135,20 @@ def main():
         print(f"{und} {nm}  {sd}   标的 {sub.S.iloc[0]:.2f}   "
               f"数据日 {day.date()}")
         print(f"规则：{sd} → " + (
-            "无有效规则" if want_call else
-            f"|delta|<={RULE['delta_max']} 且 gap 前{RULE['gap_pct']*100:.0f}%"))
-        if not want_call:
+            f"gap 前{RULE['gap_pct']*100:.0f}% + |delta|<={RULE['delta_max']}"
+            + ("" if want_call else " + IV偏斜<当日中位")))
+        if want_call:
+            print(f"      R={RULE_C['R']} [{RULE_C['R_lo']}, ...]  "
+                  f"门槛 {RULE_C['p_be']}%  （认购只有两层，且弱于认沽）")
+        else:
             print(f"      R={RULE['R']} [{RULE['R_lo']}, ...]  "
                   f"门槛 {RULE['p_be']}%  方向对 {RULE['ok_ret']}% / "
                   f"错 {RULE['bad_ret']}%")
-        dv = sub.delta.iloc[0]
-        print(f"该标的 delta 区间 {sub.delta.abs().min():.3f}~"
-              f"{sub.delta.abs().max():.3f}")
+        print(f"      该标的 BS|delta| 区间 {sub.d_bs.abs().min():.3f}~"
+              f"{sub.d_bs.abs().max():.3f}   "
+              f"IV偏斜 {sub.iv_skew.iloc[0]:+.1f}（当日中位 "
+              f"{sub.skew_med.iloc[0]:+.1f}）" if "iv_skew" in sub
+              else "")
         print("=" * 132)
         render(sub.sort_values("gap", ascending=False), args.top, "")
         return
@@ -146,7 +164,7 @@ def main():
     else:
         puts["gq"] = np.nan
 
-    # 三层规则：
+    # 认沽三层规则：
     #   ① gap 前 20%（权证便宜）
     #   ② BS|delta| <= 0.30（深度价外，没人要）
     #   ③ IV 偏斜低于当日中位（下跌保险还没被抢）
@@ -159,39 +177,61 @@ def main():
                & puts.dte.between(25, 250)].copy()
     hit = hit.sort_values("gap", ascending=False)
 
+    # 认购两层规则（弱）：gap 前20% + BS|delta| <= 0.30
+    calls2 = calls.copy()
+    if len(calls2):
+        calls2["gq"] = calls2.groupby("date")["gap"].transform(
+            lambda s: pd.qcut(s, 5, labels=False, duplicates="drop")
+            if s.nunique() >= 5 else pd.Series(np.nan, index=s.index))
+    else:
+        calls2["gq"] = np.nan
+    hit_c = calls2[(calls2.d_bs.abs() <= RULE["delta_max"])
+                   & (calls2.gq == 4)
+                   & (calls2.gap > 0)
+                   & (calls2.vwap >= 0.05)
+                   & calls2.dte.between(25, 250)].copy()
+    hit_c = hit_c.sort_values("gap", ascending=False)
+
     if args.daily:
         print()
         print("=" * 132)
-        print(f"数据日 {day.date()}   符合规则 {len(hit)} 只")
+        print(f"数据日 {day.date()}")
         print("=" * 132)
         if not len(hit):
-            print("  【无】今日没有同时满足 三层条件 + 成本可 的认沽")
+            print("  【认沽】无 —— 今日没有同时满足三层条件 + 成本可的权证")
         else:
             render(hit, 20, "【认沽 · 符合 v5 三层规则】")
+        if hit_c is not None and len(hit_c):
+            render(hit_c, 10, "【认购 · 符合两层规则（弱，仅供参考）】")
         n_d = int((puts.d_bs.abs() <= 0.30).sum())
         n_s = int(((puts.d_bs.abs() <= 0.30)
                    & (puts.iv_skew < puts.skew_med)).sum())
         print()
-        print(f"[每日] {day.date()}  认购 {len(calls)} 只（无规则）  "
-              f"认沽 {len(puts)} 只（BS|δ|≤0.30 的 {n_d} 只，"
-              f"再叠偏斜的 {n_s} 只）  可行动 {len(hit)} 只")
-        print(f"       三层规则：gap 前20% + BS|delta|<=0.30 + IV偏斜<当日中位")
-        print(f"       R=2.85 [2.19]  门槛 26.0%  保守门槛 31.4%  "
-              f"持有 20 日必须平仓")
-        print(f"       凯利 1/4 ≈ {RULE['kelly_quarter']}%  "
-              f"依据：{RULE['n_firm']} 标的 / {RULE['n_bet']} 独立下注")
-        print(f"       注意：{RULE['caveat']}；腾讯单标的贡献约 19%")
+        print(f"[每日] {day.date()}")
+        print(f"  认沽 {len(puts)} 只 → BS|δ|≤0.30 的 {n_d} 只"
+              f" → 再叠偏斜的 {n_s} 只 → 可行动 {len(hit)} 只")
+        print(f"  认购 {len(calls)} 只 → BS|δ|≤0.30 + gap 前20% 的 "
+              f"{len(hit_c) if hit_c is not None else 0} 只（弱规则）")
+        print(f"  认沽规则：gap前20% + BS|delta|≤0.30 + IV偏斜<当日中位")
+        print(f"    R=2.85 [2.19]  门槛 26.0%  保守 31.4%  "
+              f"{RULE['n_firm']}标的/{RULE['n_bet']}下注  1/4凯利 "
+              f"{RULE['kelly_quarter']}%")
+        print(f"  认购规则：gap前20% + BS|delta|≤0.30（两层，地基不牢）")
+        print(f"    R=1.58 [1.22]  门槛 38.8%（不建议单独使用）")
+        print(f"  注意：{RULE['caveat']}；腾讯单标的贡献约 19%")
         return
 
     print("=" * 132)
     print(f"全量排序   数据日 {day.date()}   |价外|≤25% {len(d)} 只"
           f"（认购 {len(calls)} / 认沽 {len(puts)}）")
-    print(f"规则 v4：认沽 + BS|delta|<=0.30 + gap 前20%   "
-          f"R=2.01 [1.69]  门槛 33.2%")
+    print(f"规则 v5：认沽 gap前20%+BS|delta|≤0.30+偏斜<中位  R=2.85 [2.19]  "
+          f"门槛 26.0%   认购两层 R=1.58 [1.22] 门槛 38.8%")
     print("=" * 132)
-    render(calls, args.top, "【认购】全量（无有效规则，仅供参考）")
+    render(calls, args.top, "【认购】全量")
     render(puts.sort_values("gap", ascending=False), args.top, "【认沽】全量")
-    render(hit, 30, "【合规】v4 规则命中")
+    render(hit, 30, "【认沽·合规】v5 三层命中")
+    if hit_c is not None and len(hit_c):
+        render(hit_c, 15, "【认购·合规】两层命中（弱规则）")
 
     cols = ["code", "underlying", "name", "cp", "strike", "S", "otm", "dte",
             "vwap", "delta", "iv", "rv20", "rv60", "rv120", "vmin", "gap",
