@@ -173,44 +173,23 @@ def main():
         render(sub.sort_values("gap", ascending=False), args.top, "")
         return
 
-    calls = d[d.call].sort_values("gap", ascending=False)
+    # 筛选统一走 sample.select —— 生产必须显示研究实测出来的那个规则。
+    #
+    # 2026-12-07 修正。此前这里把规则手写了一遍，和 sample.select 有四处分叉：
+    #   vwap>=0.05 / dte.between(25,250)  硬编码（RULES 里明明有）
+    #   gap 前20%  用 qcut(...)==4        （select 用 rank(pct) > 1-gap_top）
+    #   **gap > 0**  多出来的条件           （RULES 里没有，回测也没测过）
+    # 实测后果（2026-12-04）：认沽两边都是 15 只；认购 screen 只给 1 只，
+    # 而规则实际是 6 只 —— 5 只被那个没测过的 gap>0 挡掉了。
+    #
+    # R=2.56 / R=1.16 这些基准全部来自 sample.select（不含 gap>0），
+    # 所以生产多一道闸就是"看到的不是测过的"。要加条件就写进 RULES 并重测。
+    hit = sample.select(d, "put_v5").sort_values("gap", ascending=False)
+    hit_c = sample.select(d, "call_v5").sort_values("gap", ascending=False)
+
+    # 未筛选的全池，只用于打印漏斗（多少只 → 过 delta 的多少只 → 可行动多少只）
     puts = d[~d.call].copy()
-
-    # 池内 gap 分位
-    if len(puts):
-        puts["gq"] = puts.groupby("date")["gap"].transform(
-            lambda s: pd.qcut(s, 5, labels=False, duplicates="drop")
-            if s.nunique() >= 5 else pd.Series(np.nan, index=s.index))
-    else:
-        puts["gq"] = np.nan
-
-    # 认沽三层规则：
-    #   ① gap 前 20%（权证便宜）
-    #   ② BS|delta| <= 0.30（深度价外，没人要）
-    #   ③ IV 偏斜低于当日中位（下跌保险还没被抢）
-    # 三层两两相关都在 0.02 以内，可叠加。
-    hit = puts[(puts.d_bs.abs() <= RULE["delta_max"])
-               & (puts.gq == 4)
-               & (puts.iv_skew < puts.skew_med)
-               & (puts.gap > 0)
-               & (puts.vwap >= 0.05)
-               & puts.dte.between(25, 250)].copy()
-    hit = hit.sort_values("gap", ascending=False)
-
-    # 认购两层规则（弱）：gap 前20% + BS|delta| <= 0.30
-    calls2 = calls.copy()
-    if len(calls2):
-        calls2["gq"] = calls2.groupby("date")["gap"].transform(
-            lambda s: pd.qcut(s, 5, labels=False, duplicates="drop")
-            if s.nunique() >= 5 else pd.Series(np.nan, index=s.index))
-    else:
-        calls2["gq"] = np.nan
-    hit_c = calls2[(calls2.d_bs.abs() <= RULE["delta_max"])
-                   & (calls2.gq == 4)
-                   & (calls2.gap > 0)
-                   & (calls2.vwap >= 0.05)
-                   & calls2.dte.between(25, 250)].copy()
-    hit_c = hit_c.sort_values("gap", ascending=False)
+    calls = d[d.call].copy()
 
     if args.daily:
         print()
