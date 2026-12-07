@@ -533,7 +533,8 @@ def cmd_rr(args):
     if not len(s):
         print(f"  {day.date()} 规则 {args.rule} 无候选")
         return 0
-    s = s.sort_values("gap", ascending=False)
+    # 与 screen 同一套展示排序：先「波动可预测」（r2>=R2_MIN），组内按 gap
+    s = sample.quality_order(s)
 
     print("=" * 118)
     print(f"单张权证盈亏比 · 规则 {args.rule} · 数据日 {day.date()} · 持有 {H} 日")

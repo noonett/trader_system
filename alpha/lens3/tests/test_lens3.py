@@ -175,5 +175,41 @@ class TestPerfTables(unittest.TestCase):
                             f"{name} 的 PERF 缺字段")
 
 
+class TestQualityOrder(unittest.TestCase):
+    """展示排序：先「波动可预测」（r2 >= R2_MIN），组内按 gap 降序。
+
+    2026-12-07 之前只按 gap 排，把「便宜但不可测」和「便宜且可测」
+    混在一起——实测 r2<0.10 组 R=1.77 vs r2>=0.10 组 4.65。
+    """
+
+    @staticmethod
+    def _df():
+        return pd.DataFrame({
+            "code": ["a", "b", "c", "d"],
+            "gap": [20.0, 10.0, 15.0, 5.0],
+            "r2": [0.05, 0.30, 0.08, 0.20],   # a/c 不合格，b/d 合格
+        })
+
+    def test_qualified_group_first(self):
+        out = sample.quality_order(self._df())
+        self.assertEqual(list(out.code), ["b", "d", "a", "c"],
+                         "合格组（r2>=0.1）应先出现，组内按 gap 降序")
+
+    def test_missing_r2_falls_back_to_gap(self):
+        d = self._df().drop(columns=["r2"])
+        out = sample.quality_order(d)
+        self.assertEqual(list(out.code), ["a", "c", "b", "d"],
+                         "没有 r2 列时退化为纯 gap 排序")
+
+    def test_empty_input(self):
+        self.assertEqual(len(sample.quality_order(pd.DataFrame())), 0)
+
+    def test_r2_min_is_a_threshold_not_a_filter(self):
+        # quality_order 只排序、不删行——过滤会让候选数量变化，
+        # 那是规则变更，不该藏在展示层。
+        d = self._df()
+        self.assertEqual(len(sample.quality_order(d)), len(d))
+
+
 if __name__ == "__main__":
     unittest.main()

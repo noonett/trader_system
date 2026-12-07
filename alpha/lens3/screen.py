@@ -96,7 +96,8 @@ def render(df, n, title):
         return
     print()
     print("=" * 132)
-    print(f"{title}   共 {len(df)} 只   按 gap 降序")
+    print(f"{title}   共 {len(df)} 只   "
+          f"排序：波动可预测性(r2≥{sample.R2_MIN}) → gap 降序")
     print("=" * 132)
     print(f"{'代码':7s}{'标的':14s}{'行权':>8s}{'现价':>8s}{'价外':>7s}"
           f"{'剩':>4s}{'均价':>8s}{'BSδ':>7s}{'IV':>6s}{'偏斜':>7s}"
@@ -178,7 +179,7 @@ def main():
               f"{sub.skew_med.iloc[0]:+.1f}）" if "iv_skew" in sub
               else "")
         print("=" * 132)
-        render(sub.sort_values("gap", ascending=False), args.top, "")
+        render(sample.quality_order(sub), args.top, "")
         return
 
     # 筛选统一走 sample.select —— 生产必须显示研究实测出来的那个规则。
@@ -192,8 +193,8 @@ def main():
     #
     # R=3.91 / R=1.23 这些基准全部来自 sample.select（不含 gap>0），
     # 所以生产多一道闸就是"看到的不是测过的"。要加条件就写进 RULES 并重测。
-    hit = sample.select(d, "put_v5").sort_values("gap", ascending=False)
-    hit_c = sample.select(d, "call_v5").sort_values("gap", ascending=False)
+    hit = sample.quality_order(sample.select(d, "put_v5"))
+    hit_c = sample.quality_order(sample.select(d, "call_v5"))
 
     # 未筛选的全池，只用于打印漏斗（多少只 → 过 delta 的多少只 → 可行动多少只）
     puts = d[~d.call].copy()
@@ -233,11 +234,11 @@ def main():
         if not len(view):
             print("  【认沽】无 —— 今日没有同时满足三层条件 + 成本可的权证")
         else:
-            render(view.sort_values("gap", ascending=False), 20,
+            render(sample.quality_order(view), 20,
                    "【认沽 · 符合 v5 三层规则（仅供观察，当前区制不可执行）】"
                    if blocked else "【认沽 · 符合 v5 三层规则】")
         if view_c is not None and len(view_c):
-            render(view_c.sort_values("gap", ascending=False), 10,
+            render(sample.quality_order(view_c), 10,
                    "【认购 · 符合两层规则（弱，仅供参考）】")
         # 漏斗只作解释，筛选已经由 sample.select 做完。
         # delta 门槛从 RULES 读，避免这里再硬编码一个 0.30 跟规则走散。
@@ -272,8 +273,8 @@ def main():
     print(f"规则 v5：认沽 gap前20%+BS|delta|≤0.30+偏斜<中位  R={RULE['R']} [{RULE['R_lo']}]  "
           f"门槛 {RULE['p_be']}%   认购两层 R={RULE_C['R']} [{RULE_C['R_lo']}] 门槛 {RULE_C['p_be']}%")
     print("=" * 132)
-    render(calls, args.top, "【认购】全量")
-    render(puts.sort_values("gap", ascending=False), args.top, "【认沽】全量")
+    render(sample.quality_order(calls), args.top, "【认购】全量")
+    render(sample.quality_order(puts), args.top, "【认沽】全量")
     render(hit, 30, "【认沽·合规】v5 三层命中")
     if hit_c is not None and len(hit_c):
         render(hit_c, 15, "【认购·合规】两层命中（弱规则）")

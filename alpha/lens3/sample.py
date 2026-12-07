@@ -428,6 +428,32 @@ def gap_rank(d: pd.DataFrame) -> pd.Series:
     return d.groupby(["date", "call"])["gap"].rank(pct=True)
 
 
+# 展示用质量门槛：r2 是 HAR 波动率模型的样本外 R²，衡量「这个标的的波动
+# 能不能被预测」，不是 IV 拟合质量。实测（2026，put_v5）：
+#     r2 < 0.10 组  R=1.77 [0.75,3.30]  平均 +11.2%  29 注
+#     r2 >= 0.10 组 R=4.65 [3.43,6.18]  平均 +71.2%  55 注
+# 三个区制内都是高 r2 更好。但它是标的级静态属性，当门槛会砍掉一半标的，
+# 且全部为样本内比较——所以**只用于展示排序，不进 RULES**。
+R2_MIN = 0.10
+
+
+def quality_order(d: pd.DataFrame) -> pd.DataFrame:
+    """展示排序：先「波动可预测」（r2 >= R2_MIN），组内再按 gap 降序。
+
+    为什么不是单纯按 gap：gap = RV − IV 天然偏好高波动标的，
+    而高波动标的的 r2 往往更低。单纯按 gap 排会把「便宜但不可测」
+    和「便宜且可测」混在一起——2026-12-07 之前就是这么排的。
+    """
+    if not len(d):
+        return d
+    if "r2" not in d.columns or d.r2.isna().all():
+        return d.sort_values("gap", ascending=False)
+    ok = (d.r2.fillna(-1) >= R2_MIN).astype(int)
+    return (d.assign(_q=ok)
+             .sort_values(["_q", "gap"], ascending=[False, False])
+             .drop(columns="_q"))
+
+
 def summarize_sample(s: pd.DataFrame, cal: dict, h: int = 20) -> dict:
     """样本的标准描述 —— 全项目统一，避免各脚本各写一份。"""
     return st.evaluate(s, cal=cal, h=h)
