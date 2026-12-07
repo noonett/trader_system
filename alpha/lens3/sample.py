@@ -355,10 +355,13 @@ RULES = {
         otm_abs_max=40, exclude_regimes=("高波期",),
     ),
     # 两层认沽（用于对照「偏斜层到底加了多少」）
+    #
+    # 与 put_v5 同口径（含高波期闸门）：逐层贡献必须在同一环境约束下比，
+    # 否则最后一层的增量会把闸门效应一起算进去。价格/PB 等加层检验同理。
     "put_two": dict(
         side=False, gap_top=0.20, abs_delta_max=0.30,
         skew_below_median=False, vwap_min=0.05, dte=(25, 250),
-        otm_abs_max=40,
+        otm_abs_max=40, exclude_regimes=("高波期",),
     ),
     # 全部认沽（基线）
     "put_all": dict(

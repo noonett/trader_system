@@ -236,9 +236,19 @@ python -m alpha.lens3.screen --daily         # 当日候选（会打印区制与
 python -m alpha.lens3.studies layers         # 逐层贡献（已剔高波期）
 python -m alpha.lens3.studies horizon        # 持有期扫描
 python -m alpha.lens3.studies regime         # 分区制（研究口径，临时去掉闸门）
+python -m alpha.lens3.studies full           # 全量 vs 规则子集（防子集效应误判）
+python -m alpha.lens3.studies perf           # 校验 PERF/LAYERS 与实测一致，不一致退出码 1
 python -m alpha.lens3.studies strata pb      # 按任意变量分档
 python -m alpha.lens3.studies augment        # 加层检验（含三闸）
 python -m alpha.lens3.studies winner         # 标的画像与样本外持续性
 ```
 
 **生产判断顺序**：先看区制 → 高波期直接停手 → 再看候选清单。
+
+**改规则后必须跑 `studies perf`**：它把 `sample.PERF` / `LAYERS` 的写死数字
+与实测逐项对比，不一致返回非零。本项目曾两次出现「文档写 5/5、代码算 4/5」
+和「文档写 2.56、实测 3.91」，这条命令就是防这个的。
+
+**全局问题必须看 `studies full`**：用规则子集回答「波动/基本面是否有关系」
+会得出反的结论（实测认沽子集低波 +160%、全量低波 +2.1%）。
+子集已按 gap 筛过，不能再当因果解释。

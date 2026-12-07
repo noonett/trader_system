@@ -75,8 +75,9 @@ all: weekly-report ## 全部跑一遍（等同 weekly-report）
 alpha-daily: ## 港股权证每日候选（三层规则）
 	@$(PY) -m alpha.lens3.screen --daily
 
-alpha-verify: ## 逐层贡献与稳健性（原 verify_v5 的替代）
+alpha-verify: ## 逐层贡献 + 硬编码数字校验（不一致即失败）
 	@$(PY) -m alpha.lens3.studies layers
+	@$(PY) -m alpha.lens3.studies perf
 
 alpha-coverage: ## 重跑覆盖率漏斗（原始行 → 扫描样本）
 	@$(PY) -m alpha.lens3.coverage

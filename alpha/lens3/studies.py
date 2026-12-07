@@ -354,6 +354,129 @@ def cmd_compare(args):
     print("    只在窝轮上为正 → 该层利用的是发行商定价行为，不可移植到交易所产品。")
 
 
+def cmd_perf(args):
+    """校验 sample.PERF / sample.LAYERS 的硬编码数字与实测是否一致。
+
+    为什么要这条命令：展示数字硬编码是必要的（避免每次跑一遍），但这个项目
+    已经出过两次「文档与实测不一致」：
+      · docs/robustness.md 写 5/5 通过，robust.py 实际算出 4/5
+      · rules.md 写 R=2.56，加闸门后实测 3.91
+    硬编码可以留，但必须能被自动化打脸。任何一次规则改动后跑它即可。
+    """
+    d, cal = sample.panel(h=args.h)
+    bad = []
+
+    print("=" * 96)
+    print(f"口径校验：sample.PERF / LAYERS  vs  实测（H={args.h}）")
+    print("=" * 96)
+    tol = {"R": 0.02, "R_lo": 0.15, "p_be": 0.3, "mret": 0.3, "hit": 0.3}
+    # R_lo 是 bootstrap 下界，有采样噪声：用与 PERF 生成时一致的 2000 次，
+    # 并把容差放到 0.15（实测不同 seed 间波动约 0.1）。
+    for rule in ("put_v5", "put_two", "call_v5"):
+        p = sample.PERF.get(rule)
+        if not p:
+            continue
+        s = sample.select(d, rule)
+        # boot=0 时 bootstrap 不跑，lo/hi 会是 nan；校验区间需要它。
+        m = st.evaluate(s, cal=cal, h=args.h, boot=2000)
+        if not m:
+            print(f"  {rule:10s} 无法评估")
+            bad.append((rule, "evaluate", None, None))
+            continue
+        pairs = [("R", p.get("R"), m["R"], tol["R"]),
+                 ("R_lo", p.get("R_lo"), m["lo"], tol["R_lo"]),
+                 ("p_be", p.get("p_be"), m["pstar"], tol["p_be"]),
+                 ("mret", p.get("mret"), m["mret"], tol["mret"]),
+                 ("hit", p.get("hit"), m["hit"], tol["hit"]),
+                 ("n_obs", p.get("n_obs"), m["n"], 0),
+                 ("n_bet", p.get("n_bet"), m.get("bets"), 0),
+                 ("blocks", p.get("blocks"), m.get("blocks"), 0)]
+        print(f"\n  【{rule}】")
+        for name, want, got, t in pairs:
+            if want is None or got is None:
+                ok = want is None and got is None
+            else:
+                ok = abs(float(want) - float(got)) <= t
+            mark = "✓" if ok else "✗ 过期"
+            print(f"    {name:8s} 写死 {str(want):>9s}   实测 {str(got):>9s}   {mark}")
+            if not ok:
+                bad.append((rule, name, want, got))
+
+    # 逐层贡献
+    print("\n  【LAYERS】")
+    gate = {"exclude_regimes": ("高波期",)}
+    steps = [
+        (dict(side=False, gap_top=None, skew_below_median=False,
+              abs_delta_max=1.0), 2.11),
+        (dict(side=False, gap_top=None, skew_below_median=False,
+              abs_delta_max=0.30), 2.39),
+        (dict(side=False, gap_top=0.20, skew_below_median=False,
+              abs_delta_max=0.30), 3.60),
+        (dict(side=False, gap_top=0.20, skew_below_median=True,
+              abs_delta_max=0.30), 3.91),
+    ]
+    for i, (cfg, want) in enumerate(steps):
+        s = sample.select(d, "put_raw", **gate, **cfg)
+        m = st.evaluate(s, cal=cal, h=args.h, boot=0)
+        got = m["R"] if m else None
+        ok = got is not None and abs(got - want) <= tol["R"]
+        lab = sample.LAYERS[i][0] if i < len(sample.LAYERS) else f"层{i}"
+        print(f"    {lab:26s} 写死 {want:>5.2f}   实测 "
+              f"{(f'{got:.2f}' if got is not None else '—'):>5s}   "
+              f"{'✓' if ok else '✗ 过期'}")
+        if not ok:
+            bad.append(("LAYERS", lab, want, got))
+
+    print()
+    if bad:
+        print(f"✗ {len(bad)} 项过期。跑 `python -m alpha.lens3.studies layers` "
+              f"与各规则实测后更新 sample.PERF / LAYERS 及文档。")
+        return 1
+    print("✓ 全部一致。")
+    return 0
+
+
+def cmd_full(args):
+    """全量口径分析：区分「全量」与「规则子集」，避免子集效应误判。
+
+    为什么单独一条命令：2026-12-07 曾用 put_v5 子集得出「认沽个股低波更好」，
+    换全量后结论反转（低波 +2.1% vs 高波 +21.3%）——子集已按 gap 筛过，
+    不能再拿它回答「波动是否有关系」这种全局问题。
+    """
+    d, cal = sample.panel(h=args.h)
+    d = d.copy()
+    d["rv_q"] = d.groupby("date")["rv20"].rank(pct=True)
+    d["band"] = pd.cut(d.rv_q, [0, .2, .4, .6, .8, 1.0],
+                       labels=["Q1低", "Q2", "Q3", "Q4", "Q5高"])
+    print("=" * 96)
+    print(f"全量 vs 规则子集：个股自身波动与 20 日收益（H={args.h}）")
+    print("=" * 96)
+    print(f"  面板：{len(d):,} 条观测，{d.code.nunique():,} 只权证，"
+          f"{d.date.nunique()} 个入场日，{d.underlying.nunique()} 个标的")
+
+    for call, lab in ((False, "认沽"), (True, "认购")):
+        base = d[d.call == call]
+        if not len(base):
+            continue
+        print(f"\n  ── {lab} ──")
+        print(f"  {'口径':22s}{'档':6s}{'n':>9s}{'R':>7s}{'平均':>9s}{'胜率':>7s}")
+        for tag, sub in (("全量（不筛选）", base),
+                         ("规则子集", sample.select(
+                             base, "put_v5" if not call else "call_v5",
+                             exclude_regimes=()))):
+            for b in ["Q1低", "Q2", "Q3", "Q4", "Q5高"]:
+                x = sub[sub.band == b]
+                if len(x) < 300:
+                    continue
+                m = st.evaluate(x, cal=cal, h=args.h, boot=0)
+                if not m:
+                    continue
+                print(f"  {tag:22s}{b:6s}{len(x):>9d}{m['R']:>7.2f}"
+                      f"{m['mret']:>+8.1f}%{m['hit']:>6.1f}%")
+        ok = base[["rv20", "ret"]].dropna()
+        print(f"  全量相关系数 rv20 ~ ret：{ok.rv20.corr(ok.ret):+.4f}（n={len(ok):,}）")
+
+
 def cmd_screen(args):
     """当日候选（生产用）。"""
     from . import screen
@@ -406,9 +529,18 @@ def main(argv=None):
     p6.add_argument("--boot", **common["boot"])
     p6.set_defaults(func=cmd_winner)
 
+    p8 = sub.add_parser("perf", help="校验硬编码 PERF/LAYERS 与实测是否一致")
+    p8.add_argument("--h", **common["h"])
+    p8.set_defaults(func=cmd_perf)
+
+    p9 = sub.add_parser("full", help="全量 vs 规则子集：个股波动与收益")
+    p9.add_argument("--h", **common["h"])
+    p9.set_defaults(func=cmd_full)
+
     a = ap.parse_args(argv)
-    a.func(a)
+    return a.func(a)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    # 带退出码：perf 校验不一致时返回 1，供管线拦截。
+    sys.exit(main(sys.argv[1:]) or 0)
