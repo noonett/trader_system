@@ -35,7 +35,7 @@ from . import bs
 from . import dwcore
 from . import stats as st
 
-CACHE_VER = "v6"          # 改口径时递增，自动失效旧缓存
+CACHE_VER = "v7"          # 改口径时递增，自动失效旧缓存
 
 
 # ---------------------------------------------------------------- 面板
@@ -203,12 +203,17 @@ def _attach_fin(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def _attach_regime(d: pd.DataFrame) -> pd.DataFrame:
-    """加波动率区制标签。"""
+    """加波动率区制标签。
+
+    2026-12-07：阈值改为**滚动 250 日分位**（只用当日及以前的历史）。
+    旧口径用全样本分位，等于拿未来数据判过去区制——前视。
+    实测 229 个交易日里 38 天标签不同，且 2026-12-01~12-04 由高波变中波。
+    """
     try:
         from . import regime_monitor as rm
         sw = rm.vol_series(rm.warrant_universe(), "warrant")
-        lo, hi = sw.quantile(1 / 3), sw.quantile(2 / 3)
-        d["regime"] = d.date.map(rm.stable_regime(sw, lo, hi))
+        lo_s, hi_s = rm.thresholds(sw)
+        d["regime"] = d.date.map(rm.stable_regime(sw, lo_s, hi_s))
     except Exception as e:                       # noqa: BLE001
         print(f"  [warn] 区制未接入: {type(e).__name__}")
         d["regime"] = np.nan
@@ -436,30 +441,30 @@ def summarize_sample(s: pd.DataFrame, cal: dict, h: int = 20) -> dict:
 # 2026-12-06 重构后重算，与旧文档的差异见 docs/rules_v6.md。
 PERF = {
     "put_v5": dict(
-        R=3.91, R_lo=3.21, p_be=20.4, mret=54.1, hit=57.2,
-        n_obs=1751, n_firm=107, n_bet=107, blocks=9,
-        kelly_quarter=11.6,
+        R=4.03, R_lo=3.24, p_be=19.9, mret=60.7, hit=61.5,
+        n_obs=1530, n_firm=87, n_bet=87, blocks=8,
+        kelly_quarter=13.0,
         caveat=("R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零；"
-                "数字含高波期闸门（高波期不交易）"),
+                "数字含高波期闸门（高波期不交易）；区制阈值为滚动 250 日分位"),
     ),
     "put_two": dict(
-        R=3.60, R_lo=3.19, p_be=21.7, mret=51.3, hit=56.6,
-        n_obs=4634, n_firm=161, n_bet=161, blocks=9,
+        R=3.68, R_lo=3.23, p_be=21.4, mret=55.3, hit=59.3,
+        n_obs=4138, n_firm=134, n_bet=134, blocks=8,
         caveat="去掉 IV 偏斜层后的两层规则，用于度量偏斜的增量",
     ),
     "call_v5": dict(
-        R=1.23, R_lo=1.02, p_be=44.8, mret=-23.4, hit=24.4,
-        n_obs=8643, n_firm=284, n_bet=284, blocks=9,
-        caveat="平均收益为负（−23.4%），方向对仅 24.4%。不应使用。",
+        R=1.14, R_lo=0.94, p_be=46.8, mret=-28.7, hit=21.4,
+        n_obs=7530, n_firm=252, n_bet=252, blocks=8,
+        caveat="R 的 95% 下界 0.94 < 1，平均收益 −28.7%、方向对 21.4%。不应使用。",
     ),
 }
 
-# 逐层贡献（规范面板，H=20，已包含高波期闸门）
+# 逐层贡献（规范面板，H=20，已包含高波期闸门，区制阈值为滚动 250 日分位）
 # 高波期会稀释所有层的贡献：不剔高波时 gap 层只有 +0.57，
 # 剔掉后是 +1.22 —— 因为高波期连最便宜的认沽也贵，gap 失去区分度。
 LAYERS = [
-    ("全部认沽（无 delta 限制）", 2.11, None),
-    ("+ BS|delta|<=0.30", 2.39, 0.28),
-    ("+ gap 前20%", 3.60, 1.22),
-    ("+ IV偏斜<中位（=v5）", 3.91, 0.31),
+    ("全部认沽（无 delta 限制）", 2.16, None),
+    ("+ BS|delta|<=0.30", 2.46, 0.30),
+    ("+ gap 前20%", 3.68, 1.22),
+    ("+ IV偏斜<中位（=v5）", 4.03, 0.35),
 ]

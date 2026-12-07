@@ -120,6 +120,9 @@ def main():
     ap.add_argument("--date", default=None)
     ap.add_argument("--daily", action="store_true")
     ap.add_argument("--top", type=int, default=20)
+    ap.add_argument("--otm", type=float, default=None,
+                    help="展示用 |价外| 上限（%%）。默认取规则值（put_v5 的 "
+                         "otm_abs_max），即与研究口径一致；传 25 可收紧到更可执行的子集")
     args = ap.parse_args()
 
     # 面板统一走 sample.panel（need_forward=False 保留最新一天）。
@@ -133,9 +136,14 @@ def main():
     if not len(d):
         print(f"无数据（面板最新 {pd.Timestamp(full.date.max()).date()}）")
         return
-    # 当日展示用 |价外|<=25%（比回测宇宙的 40% 更严，为了可执行性）。
-    # 这个收紧会造成系统偏差，已在 docs/coverage.md 记录。
-    d = d[d.otm.abs() <= 25].copy()
+    # 展示口径默认**与研究口径一致**（规则里的 otm_abs_max，当前 40）。
+    #
+    # 2026-12-07 之前这里硬编码 25%，导致「简报看到 15 只、规则实际 24 只」——
+    # 展示层和研究层各一套数字，违反「看到的必须是测过的」。
+    # 需要更严的可执行性收紧时显式传 --otm 25，并在输出里标注。
+    otm_cap = (args.otm if args.otm is not None
+               else sample.RULES["put_v5"]["otm_abs_max"])
+    d = d[d.otm.abs() <= otm_cap].copy()
     # 只用自算的 BS delta，不用港交所的 delta 字段：
     # 实测两者相关仅 0.6245，绝对误差中位 0.243，71% 的观测误差 >0.10。
     d = d[d.d_bs.notna()].copy()
@@ -206,8 +214,10 @@ def main():
         print("=" * 132)
         if blocked:
             print("  ⚠ 高波期：规则已定义本区制不交易。下列候选仅供观察，不可执行。")
-            print("    依据：高波期 R=1.18 [0.88, 1.52]、逐笔平均 −19.9%、胜率 27.7%；")
-            print("    且 H=5/10/20/30/40 在高波期全部为负期望 —— 是区制问题不是持有期。")
+            print("    依据（滚动 250 日区制阈值，H=20）：高波期 R=1.39 [1.06, 1.77]、")
+            print("    平均 −9.3%、方向对 33.0%。R 的区间下界虽 > 1，但期望为负——")
+            print("    赔率与期望背离，赢得多但胜率低。短持有期在高波期全部为负期望。")
+            print("    复核：python -m alpha.lens3.studies regime")
         elif reg == "未知":
             print("  ⚠ 区制未知（regime 未接入）：规则无法确认可否执行，按不可执行处理。")
         else:
@@ -256,8 +266,9 @@ def main():
         return
 
     print("=" * 132)
-    print(f"全量排序   数据日 {day.date()}   |价外|≤25% {len(d)} 只"
-          f"（认购 {len(calls)} / 认沽 {len(puts)}）")
+    print(f"全量排序   数据日 {day.date()}   |价外|≤{otm_cap:g}% {len(d)} 只"
+          f"（认购 {len(calls)} / 认沽 {len(puts)}）"
+          + ("   ← 展示口径已收紧（规则口径 40%）" if args.otm is not None else ""))
     print(f"规则 v5：认沽 gap前20%+BS|delta|≤0.30+偏斜<中位  R={RULE['R']} [{RULE['R_lo']}]  "
           f"门槛 {RULE['p_be']}%   认购两层 R={RULE_C['R']} [{RULE_C['R_lo']}] 门槛 {RULE_C['p_be']}%")
     print("=" * 132)

@@ -16,9 +16,15 @@
        修正：用 5 日均值判定，并且要求连续 3 日同侧才算切换。
 
 区制定义（诚实标记）：
-    阈值 = 权证标的池日度 RV20 中位的 33% / 67% 分位。
+    阈值 = 权证标的池日度 RV20 中位的**滚动 250 日** 33% / 67% 分位。
+
+    2026-12-07 修正：此前用全样本分位，等于用 2026-12 的数据去判 2026-01
+    的区制——典型前视。实测 229 个交易日里 38 天标签不同（一致率 83.4%），
+    且 2026-12-01~12-04 会从「高波期」变「中波期」，即当时的高波期闸门
+    触发原因是前视，不是当时的市场状态。
+
     这是【样本内】分位，不是市场公认常数，只回答
-    「相对于过去 12 个月，现在算安静还是吵闹」。
+    「相对于过去 250 个交易日，现在算安静还是吵闹」。
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ from . import dwcore
 import math
 import os
 
+import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,25 +107,56 @@ def vol_series(codes: set, tag: str) -> pd.Series:
 
 
 def classify(v: float, lo: float, hi: float) -> str:
+    if pd.isna(v) or pd.isna(lo) or pd.isna(hi):
+        return np.nan
     return "低波期" if v <= lo else ("高波期" if v >= hi else "中波期")
 
 
-def stable_regime(s: pd.Series, lo: float, hi: float, smooth: int = 5,
+# 滚动分位口径（2026-12-07 起）：t 时刻的阈值只用 t 及之前的历史。
+# 旧口径用全样本分位，等于用 2026-12 的数据去判 2026-01 的区制——
+# 实测影响很大：229 个交易日里 38 天标签不同（一致率 83.4%），
+# 且 2026-12-01~12-04 会从「高波期」变成「中波期」，
+# 也就是说「高波期闸门」当时触发的原因是前视，不是当时的市场状态。
+ROLL_WIN = 250      # 滚动窗口（交易日）
+ROLL_MIN = 120      # 最少历史天数，不足则阈值 NaN、区制未知
+
+
+def thresholds(s: pd.Series, win: int = ROLL_WIN,
+               minp: int = ROLL_MIN) -> tuple:
+    """逐日 33%/67% 分位阈值（只用当日及以前的历史，无前视）。"""
+    lo = s.rolling(win, min_periods=minp).quantile(1 / 3)
+    hi = s.rolling(win, min_periods=minp).quantile(2 / 3)
+    return lo, hi
+
+
+def stable_regime(s: pd.Series, lo, hi, smooth: int = 5,
                   confirm: int = 3) -> pd.Series:
-    """5 日均值判定 + 连续 3 日同侧才确认，避免日度翻转。"""
+    """5 日均值判定 + 连续 3 日同侧才确认，避免日度翻转。
+
+    lo / hi 可以是标量（全样本口径）或与 s 等长的 Series（滚动口径）。
+    """
     sm = s.rolling(smooth, min_periods=1).mean()
-    raw = sm.apply(lambda x: classify(x, lo, hi))
+    if np.isscalar(lo) and np.isscalar(hi):
+        raw = sm.apply(lambda x: classify(x, lo, hi))
+    else:
+        lo_s = (lo if isinstance(lo, pd.Series)
+                else pd.Series(lo, index=s.index)).reindex(sm.index)
+        hi_s = (hi if isinstance(hi, pd.Series)
+                else pd.Series(hi, index=s.index)).reindex(sm.index)
+        raw = pd.Series(
+            [classify(v, a, b) for v, a, b in zip(sm.values, lo_s.values,
+                                                  hi_s.values)],
+            index=sm.index)
     out = []
     cur = None
     run_v, run_n = None, 0
     for v in raw:
-        if v == run_v:
-            run_n += 1
-        else:
-            run_v, run_n = v, 1
+        same = (v == run_v) or (pd.isna(v) and pd.isna(run_v))
+        run_n = run_n + 1 if same else 1
+        run_v = v
         if cur is None:
             cur = v
-        elif run_v != cur and run_n >= confirm:
+        elif run_v is not cur and not pd.isna(run_v) and run_n >= confirm:
             cur = run_v
         out.append(cur)
     return pd.Series(out, index=raw.index)
@@ -139,10 +177,12 @@ def main():
         print("权证标的池波动序列为空")
         return None
 
-    lo, hi = sw.quantile(1 / 3), sw.quantile(2 / 3)
+    # 滚动分位阈值：t 时刻只用 t 及以前的历史（2026-12-07 起，消除前视）
+    lo_s, hi_s = thresholds(sw)
+    lo, hi = float(lo_s.iloc[-1]), float(hi_s.iloc[-1])
     cur = float(sw.iloc[-1])
     d0 = sw.index[-1]
-    reg = stable_regime(sw, lo, hi)
+    reg = stable_regime(sw, lo_s, hi_s)
     regime = reg.iloc[-1]
     sm5 = float(sw.tail(5).mean())
     info = IC_BY_REGIME[regime]
@@ -161,7 +201,7 @@ def main():
         print(f"    两者差 {sa.iloc[-1] - cur:+.1f}pp，"
               f"说明权证标的的波动{'低于' if sa.iloc[-1] > cur else '高于'}全市场")
     print()
-    print(f"  阈值（权证池 33% / 67% 分位）  {lo:.1f}% / {hi:.1f}%")
+    print(f"  阈值（滚动 {ROLL_WIN} 日 33% / 67% 分位）  {lo:.1f}% / {hi:.1f}%")
     print(f"  → 区制【{regime}】")
     print(f"     20 日 IC {info['ic20']:+.3f} (t={info['t20']:+.1f})   "
           f"40 日 {info['ic40']:+.3f} (t={info['t40']:+.1f})   "
@@ -173,12 +213,17 @@ def main():
     print(f"  距低波阈值 {cur - lo:+.1f}pp")
 
     print()
-    print("  最近 15 个交易日（5 日均值）：")
+    print("  最近 15 个交易日（5 日均值，阈值逐日滚动）：")
     sm = sw.rolling(5, min_periods=1).mean()
     for dt in sw.index[-15:]:
         v, m5 = sw.loc[dt], sm.loc[dt]
-        mark = "◀低" if m5 <= lo else ("◀高" if m5 >= hi else "")
-        print(f"    {dt.date()}  {v:5.1f}%  5日均 {m5:5.1f}%  {mark}")
+        l_d, h_d = lo_s.loc[dt], hi_s.loc[dt]
+        if pd.isna(h_d):
+            mark = ""
+        else:
+            mark = "◀低" if m5 <= l_d else ("◀高" if m5 >= h_d else "")
+        print(f"    {dt.date()}  {v:5.1f}%  5日均 {m5:5.1f}%  "
+              f"阈值 {l_d:.1f}/{h_d:.1f}  {mark}")
 
     print()
     print("  区制历史（已平滑，最近 8 次切换）：")
@@ -229,10 +274,11 @@ def main_quiet() -> dict:
         return dict(date="", regime="未知", vol=float("nan"),
                     ma5=float("nan"), lo=float("nan"), hi=float("nan"),
                     ic20=float("nan"))
-    lo, hi = sw.quantile(1 / 3), sw.quantile(2 / 3)
+    lo_s, hi_s = thresholds(sw)
+    lo, hi = float(lo_s.iloc[-1]), float(hi_s.iloc[-1])
     cur = float(sw.iloc[-1])
     sm5 = float(sw.tail(5).mean())
-    regime = stable_regime(sw, lo, hi).iloc[-1]
+    regime = stable_regime(sw, lo_s, hi_s).iloc[-1]
     info = IC_BY_REGIME[regime]
     return dict(date=str(sw.index[-1].date()), regime=regime, vol=cur,
                 ma5=sm5, lo=lo, hi=hi, ic20=info["ic20"])

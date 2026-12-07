@@ -90,8 +90,38 @@ def cmd_layers(args):
 
 
 def cmd_horizon(args):
-    """不同持有期。每次重建面板（前向收益随 h 变）。"""
+    """不同持有期。每次重建面板（前向收益随 h 变）。
+
+    --by-regime 时按区制拆开（研究口径，临时去掉闸门）——
+    这是 2026-12-07 发现「高波期 H=60 才转正」的那张表，
+    之前是一次性脚本，现在固化进来，避免下次重写。
+    """
     hs = [int(x) for x in args.horizons.split(",")]
+    if args.by_regime:
+        print("=" * 100)
+        print("持有期 × 区制（研究口径：各区内单独评估，临时去掉闸门）")
+        print("=" * 100)
+        hdr = (f"  {'H':>3s} | {'高波 R[区间]':>18s} {'均收':>8s} {'胜率':>6s}"
+               f" | {'中波 R[区间]':>18s} {'均收':>8s} {'胜率':>6s}"
+               f" | {'低波 R[区间]':>18s} {'均收':>8s} {'胜率':>6s}")
+        print(hdr)
+        for h in hs:
+            d, cal = sample.panel(h=h)
+            cells = []
+            for rg in ("高波期", "中波期", "低波期"):
+                sub = d[d.regime == rg]
+                s = sample.select(sub, "put_v5", exclude_regimes=())
+                m = st.evaluate(s, cal=cal, h=h, boot=args.boot)
+                if not m:
+                    cells.append(f"{'—':>18s} {'—':>8s} {'—':>6s}")
+                    continue
+                cells.append(f"{m['R']:>5.2f}[{m['lo']:.2f},{m['hi']:.2f}]"
+                             f"{m['mret']:>+8.1f}%{m['hit']:>5.1f}%")
+            print(f"  {h:>3d} | " + " | ".join(cells))
+        print("\n  读法：R 是赔率，均收才是期望。高波期只有长周期转正时，")
+        print("        「做不做」取决于资金效率（均收 / 持有天数），不是只看 R。")
+        return
+
     print("=" * 100)
     print("持有期扫描（同一规则，只改 H）")
     print("=" * 100)
@@ -402,27 +432,30 @@ def cmd_perf(args):
             if not ok:
                 bad.append((rule, name, want, got))
 
-    # 逐层贡献
+    # 逐层贡献。期望值从 sample.LAYERS 取 —— 不要在这里复制一份，
+    # 否则校验器自己就成了新的「两处硬编码」（本轮就踩了一次）。
     print("\n  【LAYERS】")
     gate = {"exclude_regimes": ("高波期",)}
-    steps = [
-        (dict(side=False, gap_top=None, skew_below_median=False,
-              abs_delta_max=1.0), 2.11),
-        (dict(side=False, gap_top=None, skew_below_median=False,
-              abs_delta_max=0.30), 2.39),
-        (dict(side=False, gap_top=0.20, skew_below_median=False,
-              abs_delta_max=0.30), 3.60),
-        (dict(side=False, gap_top=0.20, skew_below_median=True,
-              abs_delta_max=0.30), 3.91),
+    step_cfgs = [
+        dict(side=False, gap_top=None, skew_below_median=False,
+             abs_delta_max=1.0),
+        dict(side=False, gap_top=None, skew_below_median=False,
+             abs_delta_max=0.30),
+        dict(side=False, gap_top=0.20, skew_below_median=False,
+             abs_delta_max=0.30),
+        dict(side=False, gap_top=0.20, skew_below_median=True,
+             abs_delta_max=0.30),
     ]
-    for i, (cfg, want) in enumerate(steps):
+    for i, cfg in enumerate(step_cfgs):
+        want = sample.LAYERS[i][1] if i < len(sample.LAYERS) else None
         s = sample.select(d, "put_raw", **gate, **cfg)
         m = st.evaluate(s, cal=cal, h=args.h, boot=0)
         got = m["R"] if m else None
-        ok = got is not None and abs(got - want) <= tol["R"]
+        ok = (want is not None and got is not None
+              and abs(got - want) <= tol["R"])
         lab = sample.LAYERS[i][0] if i < len(sample.LAYERS) else f"层{i}"
-        print(f"    {lab:26s} 写死 {want:>5.2f}   实测 "
-              f"{(f'{got:.2f}' if got is not None else '—'):>5s}   "
+        print(f"    {lab:26s} 写死 {(f'{want:.2f}' if want is not None else '—'):>5s}"
+              f"   实测 {(f'{got:.2f}' if got is not None else '—'):>5s}   "
               f"{'✓' if ok else '✗ 过期'}")
         if not ok:
             bad.append(("LAYERS", lab, want, got))
@@ -499,6 +532,8 @@ def main(argv=None):
 
     p2 = sub.add_parser("horizon", help="不同持有期")
     p2.add_argument("--horizons", default="3,5,10,15,20,30,40,60")
+    p2.add_argument("--by-regime", action="store_true",
+                    help="按区制拆开看（研究口径，临时去掉闸门）")
     p2.add_argument("--boot", **common["boot"])
     p2.set_defaults(func=cmd_horizon)
 
