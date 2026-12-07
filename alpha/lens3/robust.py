@@ -231,9 +231,16 @@ def main():
           f"策略平均 {neg_b.mret.mean():+.1f}%  R 中位 {neg_b.R.median():.2f}")
     print(f"  标的上涨的块（{len(pos_b)} 个）："
           f"策略平均 {pos_b.mret.mean():+.1f}%  R 中位 {pos_b.R.median():.2f}")
-    verdict5 = bool(len(neg_b) and len(pos_b)
-                    and pos_b.R.median() > 1.0
-                    and neg_b.R.median() > pos_b.R.median())
+    # 第⑤条的判定文案与逻辑曾经不一致（2026-12-07 修）：
+    # 旧代码要求 pos>1 且 neg>pos，但打印只写「上涨块 R 中位 > 1」，
+    # 于是出现「判读说不是纯保险，判定却写不通过」的自相矛盾。
+    #
+    # 现在只判「上涨块 R 中位 > 1」——这才是「不依赖市场下跌」的定义；
+    # 而 neg>pos 恰恰是「依赖下跌」的证据，不该作为通过条件。
+    # 另加最少块数：1 个块的「中位数」是单点，不构成证据。
+    MIN_B = 2
+    verdict5 = bool(len(neg_b) >= MIN_B and len(pos_b) >= MIN_B
+                    and pos_b.R.median() > 1.0)
     print()
     if len(neg_b) and len(pos_b):
         if pos_b.R.median() > 1.0:
@@ -242,16 +249,21 @@ def main():
         else:
             print("  判读：上涨的块 R 中位 ≤ 1 → 赚钱依赖市场下跌，")
             print("        本质是买保险，不是全天候的定价错误。")
-    print(f"\n  判定（上涨块 R 中位 > 1）：{'通过' if verdict5 else '不通过'}")
+    if len(pos_b) < MIN_B or len(neg_b) < MIN_B:
+        print(f"  ⚠ 块数不足（下跌 {len(neg_b)} / 上涨 {len(pos_b)}，"
+              f"各需 ≥{MIN_B}）：本条无法判定，按不通过处理。")
+    print(f"\n  判定（上涨块 R 中位 > 1，且两侧各≥{MIN_B}块）："
+          f"{'通过' if verdict5 else '不通过'}")
     print()
 
     # ---- 总判定
     print("=" * 96)
-    print("总判定（前四条门槛 R > 1.5，第⑤条门槛见上；全过才算稳）")
+    print(f"总判定（前四条门槛 R > 1.5；第⑤条：上涨块 R 中位>1 且两侧各≥{MIN_B}块；"
+          f"全过才算稳）")
     print("=" * 96)
     vs = [("① 留一块最差", verdict1), ("② 删前 3 大标的", verdict2),
           ("③ 前后两段", verdict3), ("④ 删最好 10 天", verdict4),
-          ("⑤ 上涨块 R 中位>1", verdict5)]
+          (f"⑤ 上涨块 R 中位>1（两侧≥{MIN_B}块）", verdict5)]
     for lab, ok in vs:
         print(f"  {lab:22s} {'通过' if ok else '不通过'}")
     npass = sum(1 for _, ok in vs if ok)
