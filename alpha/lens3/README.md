@@ -119,6 +119,7 @@ python -m alpha.lens3.studies layers         # 逐层贡献
 python -m alpha.lens3.studies horizon        # 持有期扫描（3~60 日）
 python -m alpha.lens3.studies regime         # 分区制
 python -m alpha.lens3.studies full           # 全量 vs 规则子集（防子集效应）
+python -m alpha.lens3.studies rr             # 单张权证盈亏比与翻倍需跌
 python -m alpha.lens3.studies perf           # 校验写死数字与实测一致
 python -m alpha.lens3.studies strata pb      # 按任意变量分档
 python -m alpha.lens3.studies augment        # 加层检验（三闸 + BH）

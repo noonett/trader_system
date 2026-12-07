@@ -97,9 +97,10 @@ def cmd_horizon(args):
     之前是一次性脚本，现在固化进来，避免下次重写。
     """
     hs = [int(x) for x in args.horizons.split(",")]
+    rule = getattr(args, "rule", "put_v5")
     if args.by_regime:
         print("=" * 100)
-        print("持有期 × 区制（研究口径：各区内单独评估，临时去掉闸门）")
+        print(f"持有期 × 区制（规则 {rule}；研究口径：各区内单独评估，临时去掉闸门）")
         print("=" * 100)
         hdr = (f"  {'H':>3s} | {'高波 R[区间]':>18s} {'均收':>8s} {'胜率':>6s}"
                f" | {'中波 R[区间]':>18s} {'均收':>8s} {'胜率':>6s}"
@@ -110,7 +111,7 @@ def cmd_horizon(args):
             cells = []
             for rg in ("高波期", "中波期", "低波期"):
                 sub = d[d.regime == rg]
-                s = sample.select(sub, "put_v5", exclude_regimes=())
+                s = sample.select(sub, rule, exclude_regimes=())
                 m = st.evaluate(s, cal=cal, h=h, boot=args.boot)
                 if not m:
                     cells.append(f"{'—':>18s} {'—':>8s} {'—':>6s}")
@@ -510,6 +511,100 @@ def cmd_full(args):
         print(f"  全量相关系数 rv20 ~ ret：{ok.rv20.corr(ok.ret):+.4f}（n={len(ok):,}）")
 
 
+def cmd_rr(args):
+    """候选的单张权证盈亏比：情景收益 / 翻倍需跌 / 保本概率。
+
+    与策略层面 R（stats.evaluate 的历史赔率）是两个东西：
+      · 策略 R  = 实际观测「赢时平均赢多少 ÷ 输时平均输多少」，靠极端行情
+      · 单张盈亏比 = 给定「正股跌 X%」这一情景，权证理论价涨多少 ÷ 100
+    2026-12-07 实测：候选在「跌 10%」情景下只涨 14~46%，归零口径盈亏比全 < 1，
+    说明这套规则不是买保险，是买彩票——收益来自少数极端下跌。
+    """
+    from . import bs as _bs
+
+    H = args.h
+    RATE = 0.03
+    SHOCKS = [-0.05, -0.10, -0.15, -0.20, -0.25, -0.30]
+    d, cal = sample.panel(h=H, need_forward=False, with_fin=True,
+                          with_raw=True)
+    day = pd.Timestamp(args.date) if args.date else d.date.max()
+    today = d[d.date == day]
+    s = sample.select(today, args.rule, exclude_regimes=()).copy()
+    if not len(s):
+        print(f"  {day.date()} 规则 {args.rule} 无候选")
+        return 0
+    s = s.sort_values("gap", ascending=False)
+
+    print("=" * 118)
+    print(f"单张权证盈亏比 · 规则 {args.rule} · 数据日 {day.date()} · 持有 {H} 日")
+    print("=" * 118)
+    hdr = f"{'代码':7s}{'标的':9s}{'价外':>7s}{'IV':>5s}"
+    for sh in SHOCKS:
+        hdr += f"{int(abs(sh) * 100):>6d}%"
+    hdr += f"{'翻倍需跌':>9s}{'几σ':>5s}{'4倍需跌':>9s}{'保本率':>7s}{'盈亏比':>7s}"
+    print(hdr)
+
+    rows = []
+    for r in s.itertuples():
+        T0 = r.dte / 365.0
+        T1 = max(r.dte - H, 1) / 365.0
+        sig = r.iv / 100.0
+        base = _bs.bs_price(r.S, r.strike, T0, sig, r.call, RATE)
+        if not (base > 0):
+            continue
+        cells = ""
+        for sh in SHOCKS:
+            px = _bs.bs_price(r.S * (1 + sh), r.strike, T1, sig, r.call, RATE)
+            cells += f"{(px / base - 1) * 100:>+7.0f}"
+        need = []
+        for target in (1.0, 4.0):
+            hit = None
+            for sh in np.arange(-0.02, -0.80, -0.005):
+                px = _bs.bs_price(r.S * (1 + sh), r.strike, T1, sig,
+                                  r.call, RATE)
+                if (px / base - 1) >= target:
+                    hit = sh
+                    break
+            need.append(hit)
+        # 折成「几个 20 日标准差」，比百分比直观
+        sd = (r.rv20 / 100.0) * np.sqrt(H / 252.0) if r.rv20 else np.nan
+        n_sigma = (abs(need[0]) / sd) if (need[0] is not None and sd) else np.nan
+        # 保本概率：到期时仍价内
+        if T1 > 0 and sig > 0:
+            d2 = (np.log(r.S / r.strike) + (RATE - sig ** 2 / 2) * T1) \
+                / (sig * np.sqrt(T1))
+            be = _bs.ncdf(-d2 if not r.call else d2) * 100
+        else:
+            be = np.nan
+        sc10 = _bs.bs_price(r.S * 0.9, r.strike, T1, sig, r.call, RATE)
+        rr10 = (sc10 / base - 1)
+        rows.append(dict(code=str(r.code), und=str(r.underlying), otm=r.otm,
+                         iv=r.iv, need=need[0], n_sigma=n_sigma,
+                         be=be, rr=rr10))
+        print(f"{str(r.code):7s}{str(r.underlying):9s}{r.otm:>+7.1f}"
+              f"{r.iv:>4.0f}%{cells}"
+              f"{(f'{need[0] * 100:.0f}%' if need[0] is not None else '>80%'):>9s}"
+              f"{(f'{n_sigma:.1f}' if pd.notna(n_sigma) else '—'):>5s}"
+              f"{(f'{need[1] * 100:.0f}%' if need[1] is not None else '>80%'):>9s}"
+              f"{be:>6.1f}%{rr10:>7.2f}")
+
+    res = pd.DataFrame(rows)
+    print()
+    print("  读法：")
+    print("    跌X%   = 持有 H 日、正股跌 X% 时权证的理论涨跌幅（BS 重定价，ratio 约掉）")
+    print("    翻倍需跌 = 权证要 +100% 时正股需跌多少；几σ = 折成 H 日标准差")
+    print("    4倍需跌 = 权证要 +400%（策略 R≈4 的单次赢面）")
+    print("    保本率 = 到期时权证仍价内的风险中性概率")
+    print("    盈亏比 = 跌 10% 情景收益率（归零口径分母固定 100%）")
+    if len(res):
+        print(f"\n  统计：跌10% 中位 {res.rr.median() * 100:+.0f}%（盈亏比 "
+              f"{res.rr.median():.2f}）；翻倍平均需跌 "
+              f"{res.need.median() * 100:.0f}%（{res.n_sigma.median():.1f}σ）；"
+              f"保本率中位 {res.be.median():.1f}%")
+        print(f"        盈亏比 > 1 的占比 {(res.rr > 1).mean() * 100:.0f}%")
+    return 0
+
+
 def cmd_screen(args):
     """当日候选（生产用）。"""
     from . import screen
@@ -534,6 +629,8 @@ def main(argv=None):
     p2.add_argument("--horizons", default="3,5,10,15,20,30,40,60")
     p2.add_argument("--by-regime", action="store_true",
                     help="按区制拆开看（研究口径，临时去掉闸门）")
+    p2.add_argument("--rule", default="put_v5",
+                    help="要扫描的规则（put_v5 / call_v5 / put_two …）")
     p2.add_argument("--boot", **common["boot"])
     p2.set_defaults(func=cmd_horizon)
 
@@ -571,6 +668,12 @@ def main(argv=None):
     p9 = sub.add_parser("full", help="全量 vs 规则子集：个股波动与收益")
     p9.add_argument("--h", **common["h"])
     p9.set_defaults(func=cmd_full)
+
+    p10 = sub.add_parser("rr", help="单张权证盈亏比：情景收益与翻倍需跌")
+    p10.add_argument("--h", type=int, default=20, help="持有期（默认 20）")
+    p10.add_argument("--rule", default="put_v5")
+    p10.add_argument("--date", default=None)
+    p10.set_defaults(func=cmd_rr)
 
     a = ap.parse_args(argv)
     return a.func(a)
