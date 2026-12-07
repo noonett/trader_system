@@ -113,7 +113,14 @@ def record(rule: str = "put_v5", day=None) -> int:
     sub["gap_rank"] = sample.gap_rank(sub)   # 在完整当日横截面上排名
     s = sample.select(sub, rule)
     if not len(s):
-        print(f"  {day.date()} 无候选")
+        reg = (str(sub.regime.iloc[0]) if "regime" in sub.columns
+               and sub.regime.notna().any() else "")
+        excl = sample.RULES.get(rule, {}).get("exclude_regimes", ())
+        if reg and reg in excl:
+            print(f"  {day.date()} 区制【{reg}】：规则 {rule} 定义本区制不交易，"
+                  f"不记录候选（纸面跟踪只记可执行规则）")
+        else:
+            print(f"  {day.date()} 无候选")
         return 0
 
     # 区制（可选，失败不阻断）

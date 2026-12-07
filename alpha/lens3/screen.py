@@ -182,7 +182,7 @@ def main():
     # 实测后果（2026-12-04）：认沽两边都是 15 只；认购 screen 只给 1 只，
     # 而规则实际是 6 只 —— 5 只被那个没测过的 gap>0 挡掉了。
     #
-    # R=2.56 / R=1.16 这些基准全部来自 sample.select（不含 gap>0），
+    # R=3.91 / R=1.23 这些基准全部来自 sample.select（不含 gap>0），
     # 所以生产多一道闸就是"看到的不是测过的"。要加条件就写进 RULES 并重测。
     hit = sample.select(d, "put_v5").sort_values("gap", ascending=False)
     hit_c = sample.select(d, "call_v5").sort_values("gap", ascending=False)
@@ -192,29 +192,61 @@ def main():
     calls = d[d.call].copy()
 
     if args.daily:
+        # 区制是规则的硬前提（sample.RULES 里 put_v5/call_v5 都带
+        # exclude_regimes=("高波期",)）。生产输出必须把它写成结论，
+        # 否则又会「展示看到的不是规则测过的」——2026-12-07 的教训。
+        reg = (str(d.regime.iloc[0]) if "regime" in d.columns
+               and d.regime.notna().any() else "未知")
+        gated = "高波期" in sample.RULES["put_v5"].get("exclude_regimes", ())
+        blocked = gated and reg == "高波期"
+
         print()
         print("=" * 132)
-        print(f"数据日 {day.date()}")
+        print(f"数据日 {day.date()}   区制【{reg}】")
         print("=" * 132)
-        if not len(hit):
+        if blocked:
+            print("  ⚠ 高波期：规则已定义本区制不交易。下列候选仅供观察，不可执行。")
+            print("    依据：高波期 R=1.18 [0.88, 1.52]、逐笔平均 −19.9%、胜率 27.7%；")
+            print("    且 H=5/10/20/30/40 在高波期全部为负期望 —— 是区制问题不是持有期。")
+        elif reg == "未知":
+            print("  ⚠ 区制未知（regime 未接入）：规则无法确认可否执行，按不可执行处理。")
+        else:
+            print(f"  ✓ {reg}：不在排除区制内，候选可执行（仍受 20 日平仓与仓位约束）。")
+
+        if blocked or reg == "未知":
+            # 观察视图：为展示而临时去掉闸门。执行口径（hit）仍是空的，
+            # 所以两套数字不会混——这里只解释「假如允许，规则会看上谁」。
+            view = sample.select(d, "put_v5", exclude_regimes=())
+            view_c = sample.select(d, "call_v5", exclude_regimes=())
+        else:
+            view, view_c = hit, hit_c
+        if not len(view):
             print("  【认沽】无 —— 今日没有同时满足三层条件 + 成本可的权证")
         else:
-            render(hit, 20, "【认沽 · 符合 v5 三层规则】")
-        if hit_c is not None and len(hit_c):
-            render(hit_c, 10, "【认购 · 符合两层规则（弱，仅供参考）】")
+            render(view.sort_values("gap", ascending=False), 20,
+                   "【认沽 · 符合 v5 三层规则（仅供观察，当前区制不可执行）】"
+                   if blocked else "【认沽 · 符合 v5 三层规则】")
+        if view_c is not None and len(view_c):
+            render(view_c.sort_values("gap", ascending=False), 10,
+                   "【认购 · 符合两层规则（弱，仅供参考）】")
         # 漏斗只作解释，筛选已经由 sample.select 做完。
         # delta 门槛从 RULES 读，避免这里再硬编码一个 0.30 跟规则走散。
         _dm = sample.RULES["put_v5"]["abs_delta_max"]
         n_d = int((puts.d_bs.abs() <= _dm).sum())
         n_s = int(((puts.d_bs.abs() <= _dm)
                    & (puts.iv_skew < puts.skew_med)).sum())
+        act = 0 if blocked or reg == "未知" else len(hit)
         print()
-        print(f"[每日] {day.date()}")
+        print(f"[每日] {day.date()}  区制 {reg} → "
+              f"{'禁止开仓' if blocked else ('区制未知，按禁止处理' if reg == '未知' else '允许开仓')}")
         print(f"  认沽 {len(puts)} 只 → BS|δ|≤0.30 的 {n_d} 只"
-              f" → 再叠偏斜的 {n_s} 只 → 可行动 {len(hit)} 只")
+              f" → 再叠偏斜的 {n_s} 只 → 规则命中 {len(hit)} 只"
+              f" → 可执行 {act} 只")
         print(f"  认购 {len(calls)} 只 → BS|δ|≤0.30 + gap 前20% 的 "
-              f"{len(hit_c) if hit_c is not None else 0} 只（弱规则）")
-        print(f"  认沽规则：gap前20% + BS|delta|≤0.30 + IV偏斜<当日中位")
+              f"{len(hit_c) if hit_c is not None else 0} 只"
+              f"（弱规则{'；高波期同样禁止' if gated else ''}）")
+        print(f"  认沽规则：gap前20% + BS|delta|≤0.30 + IV偏斜<当日中位"
+              f"{' + 非高波期' if gated else ''}")
         print(f"    R={RULE['R']} [{RULE['R_lo']}]  门槛 {RULE['p_be']}%  "
               f"{RULE['n_firm']}标的/{RULE['n_bet']}下注  1/4凯利 "
               f"{RULE['kelly_quarter']}%")

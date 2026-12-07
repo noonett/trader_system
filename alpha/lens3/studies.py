@@ -48,10 +48,16 @@ def _load(h: int, fin: bool = True):
 # ---------------------------------------------------------------- 子命令
 
 def cmd_layers(args):
-    """三层各加多少 —— 用同一份面板，逐层追加条件。"""
+    """三层各加多少 —— 用同一份面板，逐层追加条件。
+
+    逐层贡献必须在**可交易区制内**比较：规则已经定义了高波期不做，
+    若这里仍跨区制算，得到的是「含不可交易日」的稀释版增量
+    （实测 gap 层 +0.57 vs 闸门内 +1.22）。
+    """
     d, cal = _load(args.h)
+    gate = {"exclude_regimes": ("高波期",)}
     print("=" * 100)
-    print(f"逐层贡献（H={args.h}，同一面板，只改掩码）")
+    print(f"逐层贡献（H={args.h}，同一面板，只改掩码，已剔高波期）")
     print("=" * 100)
     steps = [
         ("① 全部认沽（无 delta 限制）", dict(side=False, gap_top=None,
@@ -69,7 +75,7 @@ def cmd_layers(args):
     ]
     prev = None
     for lab, cfg in steps:
-        s = sample.select(d, "put_raw", **cfg)
+        s = sample.select(d, "put_raw", **gate, **cfg)
         m = st.evaluate(s, cal=cal, h=args.h, boot=args.boot)
         delta = "" if prev is None else f"  ΔR={m['R'] - prev:+.2f}"
         print(f"  {lab:26s} {_fmt(m)}{delta}")
@@ -113,16 +119,20 @@ def cmd_horizon(args):
 
 
 def cmd_regime(args):
-    """分区制。"""
+    """分区制。
+
+    研究用途：必须**去掉区制闸门**才能看到各区制的表现——
+    否则高波期一片空白，而那正是要度量的对象。
+    """
     d, cal = _load(args.h)
     print("=" * 100)
-    print(f"分区制（H={args.h}）")
+    print(f"分区制（H={args.h}，研究口径：临时去掉区制闸门）")
     print("=" * 100)
     for rule in ("put_all", "put_two", "put_v5"):
         print(f"\n  【{rule}】")
         for rg in ("低波期", "中波期", "高波期"):
             sub = d[d.regime == rg]
-            s = sample.select(sub, rule)
+            s = sample.select(sub, rule, exclude_regimes=())
             m = st.evaluate(s, cal=cal, h=args.h, boot=args.boot)
             print(f"    {rg:6s} {_fmt(m)}")
 
@@ -294,8 +304,11 @@ def cmd_compare(args):
             continue
         print(f"  【{inst}】{len(d):,} 条观测，{d.underlying.nunique()} 标的，"
               f"{d.date.nunique()} 天")
+        # 所有规则必须同一区制口径，否则「逐层增量」会把闸门效应
+        # 混进最后一层的增量里（put_raw/put_all/put_two 本身不带闸门）。
+        gate = {"exclude_regimes": ("高波期",)}
         for rule in ("put_raw", "put_all", "put_two", "put_v5", "call_v5"):
-            s = sample.select(d, rule)
+            s = sample.select(d, rule, **gate)
             if len(s) < 100:
                 continue
             m = st.evaluate(s, cal=cal, h=args.h, boot=args.boot)

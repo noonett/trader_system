@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """样本层 —— 全项目唯一的「可分析观测集」。
 
 重构前，样本构建散在四处，过滤顺序各不相同：
@@ -331,16 +331,28 @@ def panel_option(h: int = 20, refresh: bool = False) -> tuple:
 # 每个规则 = 一组布尔条件。全部只用当日可知信息。
 RULES = {
     # v5 认沽三层：便宜 + 深价外 + 下跌保险没被抢
+    #
+    # 区制闸门（2026-12-07 加入）：高波期不做。
+    # 依据是同一份面板按区制拆开后的结果 —— 高波期 R=1.18 [0.88, 1.52]、
+    # 下界低于 1，逐笔平均 −19.9%、胜率 27.7%；中波 +60.0%/66.2%、
+    # 低波 +69.2%/51.5%。且把高波期 × 持有期交叉后，H=5/10/20/30/40
+    # 全部为负期望，说明这是区制问题不是持有期问题。
+    #
+    # 为什么闸门写进规则而不是写在 screen.py：
+    # 它与 gap/delta/偏斜 一样，只用当日可知信息（RV20 由期货式历史算），
+    # 所以属于「规则」而不是「展示层的提醒」。写在 screen 里就又是一条
+    # 独立路径 —— 项目刚因为面板有四条路径统一过一次。
     "put_v5": dict(
         side=False, gap_top=0.20, abs_delta_max=0.30,
         skew_below_median=True, vwap_min=0.05, dte=(25, 250),
-        otm_abs_max=40,
+        otm_abs_max=40, exclude_regimes=("高波期",),
     ),
     # 认购两层（弱）：没有偏斜层
+    # 同样加区制闸门：高波期不做是环境属性，不是认沽的特例。
     "call_v5": dict(
         side=True, gap_top=0.20, abs_delta_max=0.30,
         skew_below_median=False, vwap_min=0.05, dte=(25, 250),
-        otm_abs_max=40,
+        otm_abs_max=40, exclude_regimes=("高波期",),
     ),
     # 两层认沽（用于对照「偏斜层到底加了多少」）
     "put_two": dict(
@@ -392,6 +404,14 @@ def select(d: pd.DataFrame, rule: str = "put_v5", **override) -> pd.DataFrame:
         med = d.groupby("date")["iv_skew"].transform("median")
         m &= d.iv_skew < med
 
+    # 区制闸门：不做被排除的区制。
+    # 用 ~isin 而不是 ==，这样将来加第二个区制只要改 RULES。
+    excl = cfg.get("exclude_regimes")
+    if excl:
+        if "regime" not in d.columns:
+            raise KeyError("规则要求 exclude_regimes，但面板没有 regime 列")
+        m &= ~d.regime.isin(excl)
+
     return d[m].copy()
 
 
@@ -413,27 +433,30 @@ def summarize_sample(s: pd.DataFrame, cal: dict, h: int = 20) -> dict:
 # 2026-12-06 重构后重算，与旧文档的差异见 docs/rules_v6.md。
 PERF = {
     "put_v5": dict(
-        R=2.56, R_lo=2.08, p_be=28.1, mret=26.4, hit=47.5,
-        n_obs=3060, n_firm=155, n_bet=155, blocks=11,
-        kelly_quarter=8.0,
-        caveat="R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零",
+        R=3.91, R_lo=3.21, p_be=20.4, mret=54.1, hit=57.2,
+        n_obs=1751, n_firm=107, n_bet=107, blocks=9,
+        kelly_quarter=11.6,
+        caveat=("R 描述的是期权弹性不是 alpha；20 日必须平仓，否则深度价外会归零；"
+                "数字含高波期闸门（高波期不交易）"),
     ),
     "put_two": dict(
-        R=2.36, R_lo=2.06, p_be=29.8, mret=22.5, hit=45.8,
-        n_obs=7802, n_firm=217, n_bet=217, blocks=11,
+        R=3.60, R_lo=3.19, p_be=21.7, mret=51.3, hit=56.6,
+        n_obs=4634, n_firm=161, n_bet=161, blocks=9,
         caveat="去掉 IV 偏斜层后的两层规则，用于度量偏斜的增量",
     ),
     "call_v5": dict(
-        R=1.17, R_lo=1.03, p_be=46.1, mret=-20.9, hit=25.9,
-        n_obs=15079, n_firm=380, n_bet=380, blocks=11,
-        caveat="平均收益为负（−20.9%），方向对仅 25.9%。不应使用。",
+        R=1.23, R_lo=1.02, p_be=44.8, mret=-23.4, hit=24.4,
+        n_obs=8643, n_firm=284, n_bet=284, blocks=9,
+        caveat="平均收益为负（−23.4%），方向对仅 24.4%。不应使用。",
     ),
 }
 
-# 逐层贡献（规范面板，H=20）
+# 逐层贡献（规范面板，H=20，已包含高波期闸门）
+# 高波期会稀释所有层的贡献：不剔高波时 gap 层只有 +0.57，
+# 剔掉后是 +1.22 —— 因为高波期连最便宜的认沽也贵，gap 失去区分度。
 LAYERS = [
-    ("全部认沽（无 delta 限制）", 1.60, None),
-    ("+ BS|delta|<=0.30", 1.79, 0.19),
-    ("+ gap 前20%", 2.36, 0.57),
-    ("+ IV偏斜<中位（=v5）", 2.56, 0.19),
+    ("全部认沽（无 delta 限制）", 2.11, None),
+    ("+ BS|delta|<=0.30", 2.39, 0.28),
+    ("+ gap 前20%", 3.60, 1.22),
+    ("+ IV偏斜<中位（=v5）", 3.91, 0.31),
 ]
