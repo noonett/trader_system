@@ -45,8 +45,27 @@ def _path(code: str) -> str:
 
 
 def has(code: str) -> bool:
-    """缓存判断委托给 harvest —— 与财务采集共用同一套规则。"""
-    return harvest.has(CACHE, code, ".csv")
+    """缓存是否可用 —— 不但要存在，还要是**今天**抓的。
+
+    2026-12-08 修正。此前只看文件存在，于是：
+      窝轮 zip 已经追加了 12-07 → build_panel 有 12-07
+      但日线缓存停在 12-04（文件存在，has() 返回 True，不重抓）
+      → 12-07 算不出 rv20/60/120 → 没有 gap → prepare 把那天的行全丢掉
+      → 每日检查整天报的还是 12-04 的数据
+
+    现在按修改日期判断：不是今天抓的就重抓。每天最多重抓一次，
+    收盘后数据自然就新了。市场休市时重抓一次也无害（内容不变）。
+    """
+    p = _path(code)
+    if not harvest.has(CACHE, code, ".csv"):
+        return False
+    from datetime import date
+
+    try:
+        mt = date.fromtimestamp(os.path.getmtime(p))
+    except OSError:
+        return False
+    return mt >= date.today()
 
 
 def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:

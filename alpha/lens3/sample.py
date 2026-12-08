@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """样本层 —— 全项目唯一的「可分析观测集」。
 
 重构前，样本构建散在四处，过滤顺序各不相同：
@@ -35,7 +35,7 @@ from . import bs
 from . import dwcore
 from . import stats as st
 
-CACHE_VER = "v7"          # 改口径时递增，自动失效旧缓存
+CACHE_VER = "v8"          # 改口径时递增，自动失效旧缓存
 
 
 # ---------------------------------------------------------------- 面板
@@ -82,10 +82,19 @@ def panel(h: int = 20, need_forward: bool = True,
     tag = f"{CACHE_VER}_{'fwd' if need_forward else 'all'}" \
           f"{'_fin' if with_fin else ''}{'_raw' if with_raw else ''}"
     cache = os.path.join(dwcore.OUT, f"sample_{tag}_h{h}.pkl")
+    # 数据指纹：源数据一变，这个面板就失效。
+    # 只靠 CACHE_VER 是不够的 —— 当月 zip 每天追加，缓存会一直命中旧数据。
+    stamp = dwcore.data_stamp()
+    sf = cache + ".stamp"
     if os.path.exists(cache) and not refresh:
-        d = pd.read_pickle(cache)
-        cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
-        return d, cal
+        try:
+            old = open(sf, encoding="utf-8").read().strip()
+        except OSError:
+            old = ""
+        if old == stamp:
+            d = pd.read_pickle(cache)
+            cal = {x: i for i, x in enumerate(sorted(d.date.unique()))}
+            return d, cal
 
     p = dwcore.build_panel()
     d = dwcore.prepare(p)                      # 加 iv / d_bs / rv20/60/120 / gap / call
@@ -145,6 +154,8 @@ def panel(h: int = 20, need_forward: bool = True,
                  if c in d.columns]
     d = d[[c for c in keep if c in d.columns]].copy()
     d.to_pickle(cache)
+    with open(sf, "w", encoding="utf-8") as f:
+        f.write(stamp)
     return d, cal
 
 

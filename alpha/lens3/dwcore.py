@@ -108,10 +108,53 @@ def implied_vol(price_per_share, S, K, T, is_call, lo=0.005, hi=4.0,
 
 # ---------------------------------------------------------------- 港交所数据
 
-def ensure_zip(month: int) -> bool:
+def _remote_size(month: int) -> int:
+    """远端当月 zip 的字节数；拿不到返回 0。HEAD 不行就退回 GET。"""
+    import requests
+    url = f"{BASE}{month:02d}.zip"
+    kw = dict(headers=HDR, timeout=30, proxies={"http": None, "https": None})
+    try:
+        r = requests.head(url, allow_redirects=True, **kw)
+        n = int(r.headers.get("Content-Length") or 0)
+        if r.status_code == 200 and n > 0:
+            return n
+    except Exception:                                       # noqa: BLE001
+        pass
+    try:
+        r = requests.get(url, stream=True, **kw)
+        n = int(r.headers.get("Content-Length") or 0)
+        r.close()
+        return n if r.status_code == 200 else 0
+    except Exception:                                       # noqa: BLE001
+        return 0
+
+
+def ensure_zip(month: int, refresh: bool = False) -> bool:
+    """确保本地有某月的 zip。
+
+    **当月 zip 会被港交所按日追加更新**，所以对当月不能"文件存在即返回"：
+    2026-12-08 就是这么踩的 —— 远端 12.zip 已从 1,407,368 涨到 1,752,733
+    （多了 12-07 一个交易日），本地还是旧文件，而 ensure_zip 只看"存在"
+    就直接返回 True，于是每日定时任务整天在读昨天的数据。
+
+    现在的规则：
+      非当月   文件存在且 >100KB 就直接用（历史月份不会变）
+      当月     每次都核对远端 Content-Length，远端更大就重下
+               （当月 zip 只会追加，所以"变大"就是"有新数据"）
+    refresh=True 时无条件重下。
+    """
+    from datetime import datetime
+
     p = os.path.join(DW, f"{month:02d}.zip")
-    if os.path.exists(p) and os.path.getsize(p) > 100_000:
-        return True
+    exists = os.path.exists(p) and os.path.getsize(p) > 100_000
+    is_current = month == datetime.now().month
+
+    if exists and not refresh:
+        if not is_current:
+            return True
+        if _remote_size(month) <= os.path.getsize(p):
+            return True
+
     import requests
     for _ in range(3):
         try:
@@ -119,12 +162,14 @@ def ensure_zip(month: int) -> bool:
                              timeout=180, proxies={"http": None, "https": None})
             if r.status_code == 200 and r.content[:2] == b"PK":
                 os.makedirs(DW, exist_ok=True)
-                with open(p, "wb") as f:
+                tmp = p + ".part"
+                with open(tmp, "wb") as f:
                     f.write(r.content)
+                os.replace(tmp, p)          # 原子替换，避免半截文件
                 return True
         except Exception:  # noqa: BLE001
             pass
-    return False
+    return exists
 
 
 def parse_month(month: int) -> pd.DataFrame | None:
@@ -164,11 +209,73 @@ def parse_month(month: int) -> pd.DataFrame | None:
     return d.dropna(subset=["date"])
 
 
+def kline_stamp() -> str:
+    """日线缓存的指纹：文件数 + 最新一次写入时间。"""
+    kdir = os.path.join(OUT, "kline_cache")
+    kn, kmax = 0, 0.0
+    if os.path.isdir(kdir):
+        try:
+            with os.scandir(kdir) as it:
+                for e in it:
+                    if e.name.endswith(".csv"):
+                        kn += 1
+                        st = e.stat()
+                        if st.st_mtime > kmax:
+                            kmax = st.st_mtime
+        except OSError:
+            pass
+    return f"k:{kn}:{int(kmax)}"
+
+
+def data_stamp(months=range(1, 13)) -> str:
+    """数据指纹：各月 zip 字节数 + 日线缓存指纹。
+
+    两样都要，缺一不可：
+      · 当月 zip 由港交所按日追加 → 字节数变了就是有新权证数据
+      · 日线缓存决定 rv20/60/120 → 日线不新，新交易日的行会因算不出 gap 被丢掉
+    2026-12-08 就是只看了 zip：面板有了 12-07，但日线还停在 12-04，
+    于是 prepare 把 12-07 全部丢掉，每日检查报的仍是前一天。
+    """
+    out = []
+    for m in months:
+        p = os.path.join(DW, f"{m:02d}.zip")
+        out.append(f"{m}:{os.path.getsize(p) if os.path.exists(p) else 0}")
+    out.append(kline_stamp())
+
+    # 派生缓存也要算：区制序列决定「今天能不能交易」，它若停在旧日期，
+    # 面板会带着「区制未知」被写进缓存，而指纹却认为一切正常。
+    # 2026-12-08 就是这么连环踩的：zip 新了、日线新了，mktvol 还停在 12-04。
+    for tag in ("warrant", "all"):
+        p = os.path.join(OUT, f"mktvol_{tag}.pkl")
+        out.append(f"{tag}:{int(os.path.getmtime(p)) if os.path.exists(p) else 0}")
+    return ",".join(out)
+
+
 def build_panel(months=range(1, 13)) -> pd.DataFrame:
-    """解析全部月份，算出 VWAP 与合理性标记。结果缓存。"""
+    """解析全部月份，算出 VWAP 与合理性标记。结果缓存，但会按数据指纹自失效。"""
+    from datetime import datetime
+
     cache = os.path.join(OUT, "panel_core.pkl")
-    if os.path.exists(cache):
-        return pd.read_pickle(cache)
+    sf = cache + ".stamp"
+
+    # 先把当月 zip 对齐远端（HEAD 比大小，几毫秒），再算指纹
+    cur = datetime.now().month
+    if cur in months:
+        try:
+            ensure_zip(cur)
+        except Exception:                                   # noqa: BLE001
+            pass
+
+    stamp = data_stamp(months)
+    if os.path.exists(cache) and os.path.exists(sf):
+        try:
+            old = open(sf, encoding="utf-8").read().strip()
+        except OSError:
+            old = ""
+        if old == stamp:
+            return pd.read_pickle(cache)
+        print(f"  数据已更新（{old} → {stamp}），重建面板", flush=True)
+
     parts = []
     for m in months:
         d = parse_month(m)
@@ -188,16 +295,30 @@ def build_panel(months=range(1, 13)) -> pd.DataFrame:
     p["delta"] = p.delta.clip(-1, 1)
     p["dte"] = (p.maturity - p.date).dt.days
     p.to_pickle(cache)
+    with open(sf, "w", encoding="utf-8") as f:
+        f.write(stamp)
     return p
 
 
 # ---------------------------------------------------------------- 标的波动
 
 def underlying_vols() -> pd.DataFrame:
-    """每只标的每日的 RV20 / RV60 / RV120 与收盘价。结果缓存。"""
+    """每只标的每日的 RV20 / RV60 / RV120 与收盘价。结果缓存，按日线指纹自失效。
+
+    **必须自失效**：prepare() 用它做 inner merge，缓存一旦停在旧日期，
+    新交易日的权证行会被静默丢掉。2026-12-08 就是缓存停在 12-04，
+    于是归档里明明有 12-07，整条链路却一直报前一天。
+    """
     cache = os.path.join(OUT, "uv_core.pkl")
-    if os.path.exists(cache):
-        return pd.read_pickle(cache)
+    sf = cache + ".stamp"
+    kstamp = kline_stamp()
+    if os.path.exists(cache) and os.path.exists(sf):
+        try:
+            old = open(sf, encoding="utf-8").read().strip()
+        except OSError:
+            old = ""
+        if old == kstamp:
+            return pd.read_pickle(cache)
     rows = []
     for f in os.listdir(KL):
         if not f.endswith(".csv"):
@@ -225,6 +346,8 @@ def underlying_vols() -> pd.DataFrame:
         return pd.DataFrame()
     uv = pd.concat(rows, ignore_index=True)
     uv.to_pickle(cache)
+    with open(sf, "w", encoding="utf-8") as f:
+        f.write(kstamp)
     return uv
 
 

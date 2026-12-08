@@ -74,9 +74,21 @@ def warrant_universe() -> set:
 
 
 def vol_series(codes: set, tag: str) -> pd.Series:
+    # 2026-12-08：缓存必须按日线指纹自失效。
+    # 此前只要文件存在就返回，于是 mktvol_warrant/all 一直停在 12-04，
+    # _attach_regime 给 12-07 的每一行都映射成 NaN → 屏幕报「区制未知」
+    # → 规则按不可执行处理（安全，但等于每天都没有候选）。
+    from . import dwcore as _dc
     cache = os.path.join(OUT, f"mktvol_{tag}.pkl")
-    if os.path.exists(cache):
-        return pd.read_pickle(cache)
+    sf = cache + ".stamp"
+    kstamp = _dc.kline_stamp()
+    if os.path.exists(cache) and os.path.exists(sf):
+        try:
+            old_stamp = open(sf, encoding="utf-8").read().strip()
+        except OSError:
+            old_stamp = ""
+        if old_stamp == kstamp:
+            return pd.read_pickle(cache)
     cols = []
     for c in codes:
         f = os.path.join(KL, f"{c}.csv")
@@ -103,6 +115,8 @@ def vol_series(codes: set, tag: str) -> pd.Series:
     cnt = m.notna().sum(axis=1)
     series = series[cnt >= max(10, int(len(cols) * 0.6))].dropna()
     series.to_pickle(cache)
+    with open(sf, "w", encoding="utf-8") as _f:
+        _f.write(kstamp)
     return series
 
 
