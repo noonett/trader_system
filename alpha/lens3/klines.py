@@ -44,6 +44,31 @@ def _path(code: str) -> str:
     return os.path.join(CACHE, f"{code}.csv")
 
 
+def is_current(min_frac: float = 0.98) -> bool:
+    """缓存里是不是"今天抓的"——够快，只 stat 不读文件。
+
+    供 dwcore.build_panel 判断要不要先刷新日线。
+    用比例而不是"全都要"：几十只新股/退市票永远抓不到，
+    用全量判断会每天触发一次全量重抓。
+    """
+    from datetime import date
+
+    if not os.path.isdir(CACHE):
+        return False
+    total = fresh = 0
+    with os.scandir(CACHE) as it:
+        for e in it:
+            if not e.name.endswith(".csv"):
+                continue
+            total += 1
+            try:
+                if date.fromtimestamp(e.stat().st_mtime) >= date.today():
+                    fresh += 1
+            except OSError:
+                pass
+    return total > 0 and fresh / total >= min_frac
+
+
 def has(code: str) -> bool:
     """缓存是否可用 —— 不但要存在，还要是**今天**抓的。
 

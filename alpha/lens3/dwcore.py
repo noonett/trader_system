@@ -258,13 +258,25 @@ def build_panel(months=range(1, 13)) -> pd.DataFrame:
     cache = os.path.join(OUT, "panel_core.pkl")
     sf = cache + ".stamp"
 
-    # 先把当月 zip 对齐远端（HEAD 比大小，几毫秒），再算指纹
+    # 先把当日数据全部对齐远端，再算指纹。三步缺一不可：
+    #   ① 当月 zip      —— 港交所按日追加，不核对就永远读旧文件
+    #   ② 日线          —— 决定 rv20/60/120；日线不新，新交易日的行算不出 gap
+    #   ③ mktvol 区制   —— 它若停在旧日期，面板会带着「区制未知」被写进缓存
+    # 2026-12-08/09 连续两天就是因为只做了 ① 而漏了 ②，数据日一直落后一天。
     cur = datetime.now().month
     if cur in months:
         try:
             ensure_zip(cur)
         except Exception:                                   # noqa: BLE001
             pass
+
+    try:
+        from . import klines
+        if not klines.is_current():
+            print("  日线不是今天抓的，先刷新…", flush=True)
+            klines.collect()
+    except Exception as e:                                  # noqa: BLE001
+        print(f"  [warn] 日线刷新失败: {type(e).__name__}：继续用现有缓存")
 
     stamp = data_stamp(months)
     if os.path.exists(cache) and os.path.exists(sf):
