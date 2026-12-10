@@ -241,13 +241,10 @@ def data_stamp(months=range(1, 13)) -> str:
         p = os.path.join(DW, f"{m:02d}.zip")
         out.append(f"{m}:{os.path.getsize(p) if os.path.exists(p) else 0}")
     out.append(kline_stamp())
-
-    # 派生缓存也要算：区制序列决定「今天能不能交易」，它若停在旧日期，
-    # 面板会带着「区制未知」被写进缓存，而指纹却认为一切正常。
-    # 2026-12-08 就是这么连环踩的：zip 新了、日线新了，mktvol 还停在 12-04。
-    for tag in ("warrant", "all"):
-        p = os.path.join(OUT, f"mktvol_{tag}.pkl")
-        out.append(f"{tag}:{int(os.path.getmtime(p)) if os.path.exists(p) else 0}")
+    # 不再把 mktvol 的 mtime 写进指纹 —— 它是从日线派生的，
+    # 而日线指纹（kline_stamp）已经覆盖了它；写成指纹反而会自我引用：
+    # 建面板会更新 mktvol，指纹随之改变，于是同一轮里面板被重建两次。
+    # （区制序列自己也按 kline_stamp 自失效，见 regime_monitor.vol_series）
     return ",".join(out)
 
 
