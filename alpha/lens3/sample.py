@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """样本层 —— 全项目唯一的「可分析观测集」。
 
 重构前，样本构建散在四处，过滤顺序各不相同：
@@ -84,6 +84,16 @@ def panel(h: int = 20, need_forward: bool = True,
     cache = os.path.join(dwcore.OUT, f"sample_{tag}_h{h}.pkl")
     # 数据指纹：源数据一变，这个面板就失效。
     # 只靠 CACHE_VER 是不够的 —— 当月 zip 每天追加，缓存会一直命中旧数据。
+    # 先让数据层对齐（当月 zip / 日线 / UV），再算指纹。
+    #
+    # 顺序不能反。2026-12-11 就是这么漏的：这里先算 data_stamp()，
+    # 而 data_stamp() 只是读文件大小、不触发任何刷新；本地 12.zip 还停在
+    # 前一天，指纹与缓存一致，于是直接返回旧面板 —— build_panel() 里的
+    # 「核对远端 + 刷日线」整段根本没被执行。
+    # 结果：每日检查 0.4 分钟跑完，报的还是昨天的数据。
+    #
+    # build_panel() 在数据没变时是缓存命中（~2s），必须先调。
+    dwcore.build_panel()
     stamp = dwcore.data_stamp()
     sf = cache + ".stamp"
     if os.path.exists(cache) and not refresh:
