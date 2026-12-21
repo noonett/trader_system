@@ -119,6 +119,16 @@ def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:
             if r.status_code != 200:
                 continue
             j = r.json()
+            # Yahoo 限流时常返回 200 但 payload 里带 error（result=null）。
+            # 只有 error.code == "Not Found" 才说明"这只股票不存在"；
+            # 其它（Too Many Requests / Unauthorized 等）都是临时故障。
+            # 2026-12-21：同一轮里 2,216 只全被写成 .missing 永久标记，
+            # 就是因为这里只看 result 是否为空。
+            err = (j.get("chart") or {}).get("error")
+            if err:
+                if str(err.get("code", "")).lower() == "not found":
+                    continue
+                return ERROR, None
             res = j["chart"]["result"]
             if not res:
                 continue
