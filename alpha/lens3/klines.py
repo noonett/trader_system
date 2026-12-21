@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from . import dwcore
 from . import harvest
+from .harvest import ERROR
 
 import json
 import os
@@ -108,6 +109,13 @@ def fetch_one_detail(code: str) -> tuple[str, pd.DataFrame | None]:
             r = S.get(u, headers=H, timeout=20, proxies={"http": None, "https": None})
             if r.status_code == 404:
                 continue
+            # 403/429/5xx 是**临时**故障（限流、被封、服务端），
+            # 必须返回 error 让上层重试，绝不能算 missing。
+            # 2026-12-21：Yahoo 对本机 IP 返回 403，而旧代码把非 200 一律
+            # continue，最后落到 missing → 一次封锁被写成 1,929 只
+            # 「该股票不存在」的永久标记，缓存被污染。
+            if r.status_code in (403, 429) or r.status_code >= 500:
+                return ERROR, None
             if r.status_code != 200:
                 continue
             j = r.json()
@@ -146,20 +154,33 @@ def fetch_one(code: str) -> pd.DataFrame | None:
     return fetch_one_detail(code)[1]
 
 
-def collect(limit: int | None = None, workers: int = 4) -> None:
-    """并发采集。骨架委托给 harvest —— 与财务采集共用同一套重试/标记逻辑。"""
+def collect(limit: int | None = None, workers: int = 4) -> int:
+    """并发采集。骨架委托给 harvest —— 与财务采集共用同一套重试/标记逻辑。
+
+    返回成功抓到的数量。
+
+    **先探针再批量**：一次 Yahoo 全站 403 就能让整轮 2,216 只各重试 3 次，
+    把任何访问面板的操作挂死几十分钟（2026-12-21 实测）。
+    所以先用 1 只探路：返回 error 就整轮跳过，只打一行警告。
+    """
     if not os.path.exists(UNIV):
         raise SystemExit("缺少 out/universe.csv，先运行：python -m lens3.universe")
     u = pd.read_csv(UNIV, dtype={"code": str})
     codes = list(u[u.tradable == True].code.str.zfill(5))  # noqa: E712
     todo = [c for c in codes if not has(c)]
+    if todo:
+        st, _ = fetch_one_detail(todo[0])
+        if st == ERROR:
+            print("  [熔断] 探针请求失败（Yahoo 可能 403/限流），跳过本轮日线刷新", flush=True)
+            return 0
 
     def _save(code: str, payload) -> None:
         payload.to_csv(_path(code), index=False, encoding="utf-8-sig")
 
-    harvest.collect(todo, fetch_one_detail, _save, CACHE,
-                    workers=workers, limit=limit, label="日线采集")
+    r = harvest.collect(todo, fetch_one_detail, _save, CACHE,
+                        workers=workers, limit=limit, label="日线采集")
     print(stats(), flush=True)
+    return int(r.get("ok", 0))
 
 
 def stats() -> dict:
