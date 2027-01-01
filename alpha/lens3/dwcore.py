@@ -147,10 +147,13 @@ def ensure_zip(month: int, refresh: bool = False) -> bool:
 
     p = os.path.join(DW, f"{month:02d}.zip")
     exists = os.path.exists(p) and os.path.getsize(p) > 100_000
-    is_current = month == datetime.now().month
+    # 「活月份」= 当月 + 上月。上月最后一天收盘会在跨月后补发进去，
+    # 只看当月会永久漏掉月末那一天（2027-01-01 实测漏了 12-31）。
+    _cur = datetime.now().month
+    is_live = month in (_cur, 12 if _cur == 1 else _cur - 1)
 
     if exists and not refresh:
-        if not is_current:
+        if not is_live:
             return True
         if _remote_size(month) <= os.path.getsize(p):
             return True
@@ -260,10 +263,14 @@ def build_panel(months=range(1, 13)) -> pd.DataFrame:
     #   ② 日线          —— 决定 rv20/60/120；日线不新，新交易日的行算不出 gap
     #   ③ mktvol 区制   —— 它若停在旧日期，面板会带着「区制未知」被写进缓存
     # 2026-12-08/09 连续两天就是因为只做了 ① 而漏了 ②，数据日一直落后一天。
+    # 当月 + 上月都要核对：跨月后「上月」的最后一天收盘仍会补发进去，
+    # 只核对当月就会永久漏掉月末那一天。
+    # 2027-01-01 实测：远端 12.zip 8,102,275 > 本地 7,782,822（12-31 缺）。
     cur = datetime.now().month
-    if cur in months:
+    prev = 12 if cur == 1 else cur - 1
+    for m in ({cur, prev} & set(months)):
         try:
-            ensure_zip(cur)
+            ensure_zip(m)
         except Exception:                                   # noqa: BLE001
             pass
 
